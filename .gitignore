@@ -28,7 +28,10 @@ dist-ssr
 .env.*
 !.env.example
 
-# Firebase
+# Firebase (datos de tu proyecto: cada hogar genera los suyos)
+.firebaserc
 .firebase/
-firebase-debug.log
-firestore-debug.log
+*-debug.log
+
+# Claude Code: ajustes personales
+.claude/settings.local.json

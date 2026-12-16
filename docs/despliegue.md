@@ -131,7 +131,7 @@ npx firebase use --add
 
 1. Te muestra la lista de tus proyectos de Firebase. Muévete con las **flechas ↑ ↓**, colócate en el tuyo (por ejemplo `homesync-casa-ana-d81fd`) y pulsa **Enter**.
 2. Te pregunta *What alias do you want to use for this project?*. Escribe `default` y pulsa **Enter**.
-3. Verás `Now using alias default (homesync-casa-ana-d81fd)`. Esto crea un archivo `.firebaserc` en la carpeta que recuerda tu proyecto, así que no tendrás que repetirlo.
+3. Verás `Now using alias default (homesync-casa-ana-d81fd)`. Esto crea un archivo `.firebaserc` en la carpeta que recuerda tu proyecto, así que no tendrás que repetirlo. Ese archivo es solo tuyo y git lo ignora: no se sube a GitHub.
 
 ### 5.4 Sube las reglas de seguridad
 
