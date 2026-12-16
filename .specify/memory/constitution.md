@@ -37,7 +37,7 @@ Estética minimalista y neutra en tonos pastel:
 ## Stack y arquitectura
 
 - **Frontend**: React + Vite + TypeScript + Tailwind CSS, como PWA.
-- **Backend**: Firebase (Auth con Google, Firestore, Cloud Messaging para avisos, Hosting).
+- **Backend**: Firebase (Auth con Google, Firestore, Hosting), en el plan gratuito. Sin notificaciones push ni Cloud Functions: no queremos complicarnos.
 - **Capa de datos abstraída**: los componentes no llaman a Firebase directamente. Hablan con repositorios/servicios con interfaces propias, para poder cambiar de backend en el futuro sin reescribir la UI.
 - **Seguridad**: las reglas de Firestore garantizan que solo los miembros de un hogar ven sus datos y que lo personal solo lo ve su dueño. Las reglas se versionan en el repo.
 - Dependencias: pocas y conocidas. Antes de añadir una librería, valorar si de verdad hace falta.
@@ -53,4 +53,4 @@ Estética minimalista y neutra en tonos pastel:
 
 Esta constitución manda sobre las specs y los planes. Cambiarla requiere el OK de Samuel y subir la versión.
 
-**Versión**: 1.0.0 | **Ratificada**: 2026-12-16 | **Última modificación**: 2026-12-16
+**Versión**: 1.1.0 | **Ratificada**: 2026-12-16 | **Última modificación**: 2026-12-16 (sin notificaciones push, OK de Samuel)

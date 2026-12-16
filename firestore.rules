@@ -104,6 +104,18 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    function noteKeys() {
+      return ['text', 'scope', 'ownerId', 'createdAt', 'updatedAt', 'pinned', 'color'];
+    }
+
+    function validNote(d) {
+      return d.text is string && d.text.size() > 0 && d.text.size() <= 500
+        && validScope(d.scope)
+        && d.pinned is bool
+        && d.color in ['plain', 'sage', 'sand', 'rose', 'sky', 'butter']
+        && d.updatedAt == request.time;
+    }
+
     function validInvite(hid, inviteId) {
       let inv = get(invitePath(hid, inviteId)).data;
       return inv.revoked == false && inv.expiresAt > request.time;
@@ -236,6 +248,24 @@ service cloud.firestore {
           && request.resource.data.createdAt == resource.data.createdAt
           && (request.resource.data.scope == resource.data.scope || resource.data.ownerId == me())
           && validEvent(request.resource.data);
+        allow delete: if canSee(hid, resource.data);
+      }
+
+      // Notas rápidas.
+      match /notes/{noteId} {
+        allow read: if canSee(hid, resource.data);
+        allow create: if isMember(hid)
+          && request.resource.data.keys().hasOnly(noteKeys())
+          && request.resource.data.ownerId == me()
+          && request.resource.data.createdAt == request.time
+          && validNote(request.resource.data);
+        // Cualquiera que la vea la edita o la fija; solo el dueño cambia si es del hogar o personal.
+        allow update: if canSee(hid, resource.data)
+          && request.resource.data.keys().hasOnly(noteKeys())
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.scope == resource.data.scope || resource.data.ownerId == me())
+          && validNote(request.resource.data);
         allow delete: if canSee(hid, resource.data);
       }
 

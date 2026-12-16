@@ -149,3 +149,22 @@ export interface Meal {
 }
 
 export type MealInput = Pick<Meal, 'date' | 'slot' | 'dish' | 'ingredients' | 'cook'>
+
+/* ---------- Notas rápidas ---------- */
+
+/** Color de fondo de una nota. 'plain' es blanco. */
+export type NoteColor = 'plain' | 'sage' | 'sand' | 'rose' | 'sky' | 'butter'
+
+export interface Note {
+  id: string
+  text: string
+  scope: Scope
+  ownerId: string
+  createdAt: Date
+  updatedAt: Date
+  /** Fijada arriba del tablero y en Hoy. */
+  pinned: boolean
+  color: NoteColor
+}
+
+export type NoteInput = Pick<Note, 'text' | 'scope' | 'pinned' | 'color'>

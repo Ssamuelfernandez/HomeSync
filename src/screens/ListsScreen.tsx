@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Fab } from '../components/Fab'
 import { ListEditor } from '../components/ListEditor'
+import { ListsTabs } from '../components/ListsTabs'
 import { ScopeToggle } from '../components/ScopeToggle'
 import { Card, EmptyState, Spinner } from '../components/ui'
 import type { ShoppingList } from '../data/types'
@@ -64,7 +65,10 @@ export function ListsScreen() {
         <p className="text-[14px] text-muted">{scope === 'personal' && showToggle ? 'Tus listas personales' : 'La compra de casa'}</p>
       </header>
 
-      <div className="mt-5 flex justify-center">
+      <div className="mt-4 flex justify-center">
+        <ListsTabs />
+      </div>
+      <div className="mt-3 flex justify-center">
         <ScopeToggle />
       </div>
 

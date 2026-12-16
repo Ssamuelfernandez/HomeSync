@@ -9,6 +9,8 @@ import type {
   Meal,
   MealInput,
   MealSlot,
+  Note,
+  NoteInput,
   Household,
   Invite,
   ListInput,
@@ -94,6 +96,14 @@ export interface MealRepository {
   deleteMeal(householdId: string, date: string, slot: MealSlot): Promise<void>
 }
 
+/** Notas rápidas. `watchNotes` devuelve las del hogar y mis personales. */
+export interface NoteRepository {
+  watchNotes(householdId: string, uid: string, cb: (notes: Note[]) => void): Unsubscribe
+  createNote(householdId: string, uid: string, input: NoteInput): Promise<string>
+  updateNote(householdId: string, noteId: string, patch: Partial<NoteInput>): Promise<void>
+  deleteNote(householdId: string, noteId: string): Promise<void>
+}
+
 export interface DataBackend {
   kind: 'firebase' | 'demo'
   auth: AuthService
@@ -102,4 +112,5 @@ export interface DataBackend {
   tasks: TaskRepository
   events: EventRepository
   meals: MealRepository
+  notes: NoteRepository
 }

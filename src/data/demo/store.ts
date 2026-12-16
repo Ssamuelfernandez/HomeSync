@@ -5,7 +5,7 @@
 import { inviteExpiry } from '../../logic/invites'
 import { newMember, nextFreeColor } from '../../logic/members'
 import { mealId } from '../../logic/meals'
-import type { AuthService, EventRepository, HouseholdRepository, ListRepository, MealRepository, TaskRepository } from '../ports'
+import type { AuthService, EventRepository, HouseholdRepository, ListRepository, MealRepository, NoteRepository, TaskRepository } from '../ports'
 import type {
   AppUser,
   CalendarEvent,
@@ -13,6 +13,8 @@ import type {
   Meal,
   MealInput,
   MealSlot,
+  Note,
+  NoteInput,
   Household,
   Invite,
   ListInput,
@@ -44,6 +46,8 @@ export interface DemoState {
   events: Record<string, Record<string, CalendarEvent>>
   /** Por hogar; clave `${date}_${slot}`. */
   meals: Record<string, Record<string, Meal>>
+  /** Por hogar. */
+  notes: Record<string, Record<string, Note>>
 }
 
 const empty = (): DemoState => ({
@@ -57,9 +61,10 @@ const empty = (): DemoState => ({
   tasks: {},
   events: {},
   meals: {},
+  notes: {},
 })
 
-const DATE_KEYS = new Set(['createdAt', 'joinedAt', 'expiresAt', 'doneAt', 'lastDoneAt'])
+const DATE_KEYS = new Set(['createdAt', 'joinedAt', 'expiresAt', 'doneAt', 'lastDoneAt', 'updatedAt'])
 
 function load(): DemoState {
   try {
@@ -379,6 +384,34 @@ export class DemoMealRepository implements MealRepository {
   async deleteMeal(hid: string, date: string, slot: MealSlot) {
     commit((s) => {
       delete s.meals[hid]?.[mealId(date, slot)]
+    })
+  }
+}
+
+export class DemoNoteRepository implements NoteRepository {
+  watchNotes(hid: string, _uid: string, cb: (n: Note[]) => void) {
+    return watch((s) => Object.values(s.notes[hid] ?? {}).filter(visible), cb)
+  }
+
+  async createNote(hid: string, uid: string, input: NoteInput) {
+    const now = new Date()
+    const note: Note = { ...input, text: input.text.trim(), id: id(), ownerId: uid, createdAt: now, updatedAt: now }
+    commit((s) => {
+      s.notes[hid] = { ...s.notes[hid], [note.id]: note }
+    })
+    return note.id
+  }
+
+  async updateNote(hid: string, noteId: string, patch: Partial<NoteInput>) {
+    commit((s) => {
+      const n = s.notes[hid]?.[noteId]
+      if (n) Object.assign(n, patch, patch.text !== undefined ? { text: patch.text.trim() } : {}, { updatedAt: new Date() })
+    })
+  }
+
+  async deleteNote(hid: string, noteId: string) {
+    commit((s) => {
+      delete s.notes[hid]?.[noteId]
     })
   }
 }
