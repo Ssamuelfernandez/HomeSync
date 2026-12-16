@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// Reglas de seguridad de HomeSync.
+// Idea general: solo los miembros de un hogar ven sus datos; cada uno edita su perfil;
+// los admins gestionan roles, miembros, invitaciones y el nombre del hogar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function householdPath(hid) { return /databases/$(database)/documents/households/$(hid); }
+    function memberPath(hid, uid) { return /databases/$(database)/documents/households/$(hid)/members/$(uid); }
+    function invitePath(hid, id) { return /databases/$(database)/documents/households/$(hid)/invites/$(id); }
+
+    function isMember(hid) { return signedIn() && exists(memberPath(hid, me())); }
+    function isAdmin(hid) { return isMember(hid) && get(memberPath(hid, me())).data.role == 'admin'; }
+
+    function validName(n) { return n is string && n.size() > 0 && n.size() <= 40; }
+
+    function validProfile(d) {
+      return validName(d.displayName)
+        && d.avatar is map && d.avatar.kind in ['photo', 'initials', 'emoji'] && d.avatar.value is string
+        && d.color is string && d.color.size() <= 9
+        && d.note is string && d.note.size() <= 120;
+    }
+
+    function validInvite(hid, inviteId) {
+      let inv = get(invitePath(hid, inviteId)).data;
+      return inv.revoked == false && inv.expiresAt > request.time;
+    }
+
+    // Documento de cada usuario: solo guarda en qué hogar está.
+    match /users/{uid} {
+      allow read: if signedIn() && me() == uid;
+      allow create, update: if signedIn() && me() == uid
+        && request.resource.data.keys().hasOnly(['householdId'])
+        && (request.resource.data.householdId == null
+            || existsAfter(memberPath(request.resource.data.householdId, uid)));
+    }
+
+    match /households/{hid} {
+      allow read: if isMember(hid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'createdBy', 'createdAt'])
+        && request.resource.data.createdBy == me()
+        && validName(request.resource.data.name)
+        // Quien crea el hogar se añade como admin en la misma operación.
+        && getAfter(memberPath(hid, me())).data.role == 'admin';
+      allow update: if isAdmin(hid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && validName(request.resource.data.name);
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(hid);
+
+        allow create: if signedIn() && uid == me()
+          && request.resource.data.keys().hasOnly(['role', 'displayName', 'avatar', 'color', 'note', 'joinedAt', 'inviteId'])
+          && validProfile(request.resource.data)
+          && (
+            // Fundador: el hogar se crea en esta misma operación y es suyo.
+            (request.resource.data.role == 'admin'
+              && !exists(householdPath(hid))
+              && getAfter(householdPath(hid)).data.createdBy == me())
+            ||
+            // Invitado: con una invitación válida de este hogar.
+            (request.resource.data.role == 'member'
+              && request.resource.data.inviteId is string
+              && validInvite(hid, request.resource.data.inviteId))
+          );
+
+        allow update: if
+          // Cada uno edita su propio perfil (no su rol).
+          (uid == me()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'avatar', 'color', 'note'])
+            && validProfile(request.resource.data))
+          ||
+          // Los admins cambian roles.
+          (isAdmin(hid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+            && request.resource.data.role in ['admin', 'member']);
+
+        // Salir uno mismo, o que un admin te saque.
+        allow delete: if uid == me() || isAdmin(hid);
+      }
+
+      match /invites/{inviteId} {
+        // Cualquiera con sesión puede leer una invitación si conoce su enlace (id aleatorio).
+        allow get: if signedIn();
+        allow list: if isMember(hid);
+        allow create: if isAdmin(hid)
+          && request.resource.data.keys().hasOnly(['householdName', 'createdBy', 'createdAt', 'expiresAt', 'revoked'])
+          && request.resource.data.createdBy == me()
+          && request.resource.data.revoked == false
+          && request.resource.data.expiresAt is timestamp;
+        allow update: if isAdmin(hid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked'])
+          && request.resource.data.revoked == true;
+        allow delete: if false;
+      }
+    }
+  }
+}
