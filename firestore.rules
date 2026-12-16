@@ -24,6 +24,52 @@ service cloud.firestore {
         && d.note is string && d.note.size() <= 120;
     }
 
+    function listPath(hid, id) { return /databases/$(database)/documents/households/$(hid)/lists/$(id); }
+
+    // Lo del hogar lo ve cualquier miembro; lo personal, solo su dueño.
+    function canSee(hid, d) { return isMember(hid) && (d.scope == 'household' || d.ownerId == me()); }
+
+    function validScope(s) { return s in ['household', 'personal']; }
+    function optString(v, max) { return v == null || (v is string && v.size() <= max); }
+    function optTimestamp(v) { return v == null || v is timestamp; }
+
+    function validList(d) {
+      return validName(d.name) && d.store is string && d.store.size() <= 40 && validScope(d.scope);
+    }
+
+    function validItem(d) {
+      return d.text is string && d.text.size() > 0 && d.text.size() <= 80
+        && d.checked is bool && optString(d.checkedBy, 128);
+    }
+
+    function validRepeat(r) {
+      return r == null
+        || (r is map && r.keys().hasOnly(['every', 'unit'])
+            && r.every is int && r.every >= 1 && r.every <= 365
+            && r.unit in ['day', 'week', 'month']);
+    }
+
+    function taskKeys() {
+      return ['title', 'scope', 'ownerId', 'createdAt', 'assignee', 'due', 'repeat', 'rotation',
+              'done', 'doneAt', 'doneBy', 'lastDoneAt', 'lastDoneBy'];
+    }
+
+    function validTask(hid, d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 80
+        && validScope(d.scope)
+        && (d.due == null || (d.due is string && d.due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && validRepeat(d.repeat)
+        && (d.rotation == null || (d.rotation is list && d.rotation.size() <= 20))
+        // El responsable tiene que ser del hogar (o nadie). En lo personal, solo yo.
+        && (d.assignee == null
+            || (d.assignee is string
+                && (d.scope == 'household' ? exists(memberPath(hid, d.assignee)) : d.assignee == me())))
+        && (d.scope == 'household' || d.rotation == null)
+        && d.done is bool
+        && optTimestamp(d.doneAt) && optString(d.doneBy, 128)
+        && optTimestamp(d.lastDoneAt) && optString(d.lastDoneBy, 128);
+    }
+
     function validInvite(hid, inviteId) {
       let inv = get(invitePath(hid, inviteId)).data;
       return inv.revoked == false && inv.expiresAt > request.time;
@@ -97,6 +143,49 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked'])
           && request.resource.data.revoked == true;
         allow delete: if false;
+      }
+
+      // Listas de la compra.
+      match /lists/{listId} {
+        allow read: if canSee(hid, resource.data);
+        allow create: if isMember(hid)
+          && request.resource.data.keys().hasOnly(['name', 'store', 'scope', 'ownerId', 'createdAt'])
+          && request.resource.data.ownerId == me()
+          && validList(request.resource.data);
+        // Cualquiera que la vea la renombra; solo el dueño cambia si es del hogar o personal.
+        allow update: if canSee(hid, resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'store', 'scope'])
+          && (request.resource.data.scope == resource.data.scope || resource.data.ownerId == me())
+          && validList(request.resource.data);
+        allow delete: if canSee(hid, resource.data);
+
+        match /items/{itemId} {
+          allow read, delete: if canSee(hid, get(listPath(hid, listId)).data);
+          allow create: if canSee(hid, get(listPath(hid, listId)).data)
+            && request.resource.data.keys().hasOnly(['text', 'checked', 'addedBy', 'checkedBy', 'createdAt'])
+            && request.resource.data.addedBy == me()
+            && request.resource.data.checked == false
+            && validItem(request.resource.data);
+          allow update: if canSee(hid, get(listPath(hid, listId)).data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'checked', 'checkedBy'])
+            && validItem(request.resource.data);
+        }
+      }
+
+      // Tareas.
+      match /tasks/{taskId} {
+        allow read: if canSee(hid, resource.data);
+        allow create: if isMember(hid)
+          && request.resource.data.keys().hasOnly(taskKeys())
+          && request.resource.data.ownerId == me()
+          && validTask(hid, request.resource.data);
+        allow update: if canSee(hid, resource.data)
+          && request.resource.data.keys().hasOnly(taskKeys())
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.scope == resource.data.scope || resource.data.ownerId == me())
+          && validTask(hid, request.resource.data);
+        allow delete: if canSee(hid, resource.data);
       }
     }
   }

@@ -4,7 +4,7 @@ App web para organizar el hogar: tareas, calendario, listas de la compra, menú 
 
 Cada hogar usa su propio proyecto de Firebase (gratis para un uso normal). No hace falta servidor ni Docker.
 
-> Estado: **fase 1**. Login con Google, hogares con invitación por enlace, perfiles y roles, selector Hogar · Mío y la pantalla "Hoy". Las tareas, listas, calendario y menú llegan en las siguientes fases.
+> Estado: **fase 2**. Login con Google, hogares con invitación por enlace, perfiles y roles, selector Hogar · Mío, pantalla "Hoy", **listas de la compra** por tienda y **tareas** con responsable, repetición y turnos opcionales. El calendario, el menú y las notas llegan en las siguientes fases.
 
 ## Probarlo en 1 minuto (modo demo, sin Firebase)
 
@@ -55,6 +55,16 @@ Compila la app y la sube a `https://<tu-proyecto>.web.app`. Abre esa dirección 
 
 Para invitar a alguien: sección **Hogar → Crear enlace de invitación** y compártelo por WhatsApp. El enlace caduca en 7 días y se puede anular.
 
+## Actualizar a una versión nueva
+
+Cuando bajes cambios (por ejemplo, una fase nueva), vuelve a subir las reglas y la app, porque las reglas nuevas permiten guardar lo nuevo (listas, tareas…):
+
+```bash
+npm install
+npx firebase deploy --only firestore:rules
+npm run deploy
+```
+
 ## Para tu propio hogar (fork)
 
 Cada hogar hace un fork de este repositorio y sigue los pasos de arriba con su propia cuenta de Google. La configuración vive solo en `.env.local`, que nunca se sube a git, así que el código es el mismo para todos.
@@ -64,7 +74,7 @@ Cada hogar hace un fork de este repositorio y sigue los pasos de arriba con su p
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo, accesible en tu red local |
-| `npm test` | Tests de la lógica (roles, invitaciones, fechas) |
+| `npm test` | Tests de la lógica (roles, invitaciones, fechas, tareas, listas) |
 | `npm run test:rules` | Tests de las reglas de Firestore contra el emulador (necesita Java 21+) |
 | `npm run emulators` | Emuladores locales de Auth y Firestore |
 | `npm run build` | Compila para producción en `dist/` |
@@ -80,7 +90,7 @@ src/
   data/          Capa de datos: tipos, interfaces y dos implementaciones
     firebase/    Firebase (Auth + Firestore)
     demo/        localStorage, para el modo demo
-  logic/         Reglas puras (roles, invitaciones, fechas) con tests
+  logic/         Reglas puras (roles, invitaciones, fechas, tareas, listas) con tests
   state/         Contextos de React: sesión, hogar, selector Hogar · Mío
   components/    Piezas de interfaz reutilizables
   screens/       Pantallas
