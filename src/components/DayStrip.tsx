@@ -1,9 +1,11 @@
+import { indicatorLabel, type DayIndicator } from '../logic/events'
 import { isSameDay, weekdayShort, weekOf } from '../logic/dates'
 import { dayKey } from '../logic/tasks'
+import { DayDots } from './DayDots'
 
 /**
- * Tira de días de la semana en píldoras. Las píldoras son algo más altas
- * para mostrar indicadores (puntos o recuentos) en fases siguientes.
+ * Tira de días de la semana en píldoras grandes, con indicadores:
+ * puntos de color por evento y un aro si hay tareas.
  */
 export function DayStrip({
   selected,
@@ -14,8 +16,8 @@ export function DayStrip({
   selected: Date
   onSelect: (d: Date) => void
   today: Date
-  /** Número de cosas por día, clave `yyyy-mm-dd`. */
-  indicators?: Record<string, number>
+  /** Indicadores por día, clave `yyyy-mm-dd`. */
+  indicators?: Record<string, DayIndicator>
 }) {
   const days = weekOf(selected)
   return (
@@ -23,26 +25,21 @@ export function DayStrip({
       {days.map((d) => {
         const active = isSameDay(d, selected)
         const isToday = isSameDay(d, today)
-        const count = indicators[dayKey(d)] ?? 0
+        const ind = indicators[dayKey(d)]
+        const extra = indicatorLabel(ind)
         return (
           <button
             key={d.toISOString()}
             onClick={() => onSelect(d)}
             aria-pressed={active}
-            aria-label={d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}
-            className={`flex h-[76px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-colors ${
-              active ? 'bg-ink text-white' : 'bg-white text-ink shadow-soft'
+            aria-label={d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }) + (extra ? `: ${extra}` : '')}
+            className={`flex h-[88px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full transition-colors ${
+              active ? 'bg-ink text-white' : isToday ? 'bg-white text-ink shadow-soft ring-1 ring-sage-300' : 'bg-white text-ink shadow-soft'
             }`}
           >
             <span className={`text-[11px] ${active ? 'text-white/70' : 'text-muted'}`}>{weekdayShort(d)}</span>
-            <span className="text-[18px] font-semibold leading-tight">{d.getDate()}</span>
-            <span className="flex h-2 items-center gap-0.5">
-              {count > 0
-                ? Array.from({ length: Math.min(count, 3) }, (_, i) => (
-                    <span key={i} className={`size-1 rounded-full ${active ? 'bg-sage-300' : 'bg-sage'}`} />
-                  ))
-                : isToday && !active && <span className="size-1 rounded-full bg-sand" />}
-            </span>
+            <span className="text-[19px] font-semibold leading-tight">{d.getDate()}</span>
+            <DayDots indicator={ind} active={active} />
           </button>
         )
       })}

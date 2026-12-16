@@ -43,3 +43,14 @@ export function monthYear(d: Date): string {
   const month = new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(d)
   return `${capitalize(month)} ${d.getFullYear()}`
 }
+
+/** Las semanas (lunes a domingo) que cubren el mes de `d`. */
+export function monthDays(d: Date): Date[] {
+  const first = new Date(d.getFullYear(), d.getMonth(), 1)
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0)
+  const start = weekOf(first)[0]
+  const end = weekOf(last)[6]
+  const out: Date[] = []
+  for (let cur = start; cur <= end; cur = addDays(cur, 1)) out.push(cur)
+  return out
+}

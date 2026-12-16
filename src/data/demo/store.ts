@@ -4,9 +4,15 @@
  */
 import { inviteExpiry } from '../../logic/invites'
 import { newMember, nextFreeColor } from '../../logic/members'
-import type { AuthService, HouseholdRepository, ListRepository, TaskRepository } from '../ports'
+import { mealId } from '../../logic/meals'
+import type { AuthService, EventRepository, HouseholdRepository, ListRepository, MealRepository, TaskRepository } from '../ports'
 import type {
   AppUser,
+  CalendarEvent,
+  EventInput,
+  Meal,
+  MealInput,
+  MealSlot,
   Household,
   Invite,
   ListInput,
@@ -34,6 +40,10 @@ export interface DemoState {
   items: Record<string, Record<string, ListItem>>
   /** Por hogar. */
   tasks: Record<string, Record<string, Task>>
+  /** Por hogar. */
+  events: Record<string, Record<string, CalendarEvent>>
+  /** Por hogar; clave `${date}_${slot}`. */
+  meals: Record<string, Record<string, Meal>>
 }
 
 const empty = (): DemoState => ({
@@ -45,6 +55,8 @@ const empty = (): DemoState => ({
   lists: {},
   items: {},
   tasks: {},
+  events: {},
+  meals: {},
 })
 
 const DATE_KEYS = new Set(['createdAt', 'joinedAt', 'expiresAt', 'doneAt', 'lastDoneAt'])
@@ -321,6 +333,52 @@ export class DemoTaskRepository implements TaskRepository {
   async deleteTask(hid: string, taskId: string) {
     commit((s) => {
       delete s.tasks[hid]?.[taskId]
+    })
+  }
+}
+
+export class DemoEventRepository implements EventRepository {
+  watchEvents(hid: string, _uid: string, cb: (e: CalendarEvent[]) => void) {
+    return watch((s) => Object.values(s.events[hid] ?? {}).filter(visible), cb)
+  }
+
+  async createEvent(hid: string, uid: string, input: EventInput) {
+    const ev: CalendarEvent = { ...input, title: input.title.trim(), note: input.note.trim(), id: id(), ownerId: uid, createdAt: new Date() }
+    commit((s) => {
+      s.events[hid] = { ...s.events[hid], [ev.id]: ev }
+    })
+    return ev.id
+  }
+
+  async updateEvent(hid: string, eventId: string, patch: Partial<EventInput>) {
+    commit((s) => {
+      const e = s.events[hid]?.[eventId]
+      if (e) Object.assign(e, patch)
+    })
+  }
+
+  async deleteEvent(hid: string, eventId: string) {
+    commit((s) => {
+      delete s.events[hid]?.[eventId]
+    })
+  }
+}
+
+export class DemoMealRepository implements MealRepository {
+  watchMeals(hid: string, from: string, to: string, cb: (m: Meal[]) => void) {
+    return watch((s) => Object.values(s.meals[hid] ?? {}).filter((m) => m.date >= from && m.date <= to), cb)
+  }
+
+  async setMeal(hid: string, uid: string, input: MealInput) {
+    const meal: Meal = { ...input, dish: input.dish.trim(), id: mealId(input.date, input.slot), updatedBy: uid }
+    commit((s) => {
+      s.meals[hid] = { ...s.meals[hid], [meal.id]: meal }
+    })
+  }
+
+  async deleteMeal(hid: string, date: string, slot: MealSlot) {
+    commit((s) => {
+      delete s.meals[hid]?.[mealId(date, slot)]
     })
   }
 }

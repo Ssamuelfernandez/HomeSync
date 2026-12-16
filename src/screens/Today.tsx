@@ -1,23 +1,30 @@
-import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Coffee, ShoppingBasket, UtensilsCrossed } from 'lucide-react'
+import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Coffee, ShoppingBasket } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { Chip } from '../components/Checkbox'
 import { DayStrip } from '../components/DayStrip'
+import { EventEditor } from '../components/EventEditor'
+import { EventRow } from '../components/EventRow'
 import { Fab } from '../components/Fab'
+import { MealEditor } from '../components/MealEditor'
+import { MealRow } from '../components/MealRow'
 import { ScopeToggle } from '../components/ScopeToggle'
 import { Sheet, SheetAction } from '../components/Sheet'
 import { TaskEditor } from '../components/TaskEditor'
 import { TaskRow } from '../components/TaskRow'
 import { useToast } from '../components/Toast'
 import { Button, Card, EmptyState, inputClass, SectionTitle } from '../components/ui'
-import type { Task } from '../data/types'
+import type { CalendarEvent, MealSlot, Task } from '../data/types'
 import { addDays, greeting, isSameDay, longDate, monthYear, weekOf } from '../logic/dates'
+import { dayIndicators, eventsForDay, eventsInScope } from '../logic/events'
 import { decideAdd, listsInScope } from '../logic/lists'
-import { dayKey, dueLabel, pendingCountByDay, tasksForDay, tasksInScope } from '../logic/tasks'
+import { mealId, SLOTS } from '../logic/meals'
+import { dayKey, dueLabel, tasksForDay, tasksInScope } from '../logic/tasks'
 import { useActiveHousehold, useBackend, useScope } from '../state/app'
-import { useLists } from '../state/content'
-import { useTasks } from '../state/content'
+import { useEvents, useLists, useTasks } from '../state/content'
+import { useEventActions } from '../state/eventActions'
+import { useMenuWindow } from '../state/menu'
 import { useTaskActions } from '../state/taskActions'
 import { ListCard } from './ListsScreen'
 import { Screen } from './AppLayout'
@@ -27,12 +34,17 @@ export function Today() {
   const { scope, showToggle } = useScope()
   const allTasks = useTasks()
   const allLists = useLists()
+  const allEvents = useEvents()
   const actions = useTaskActions()
+  const eventActions = useEventActions()
+  const { meals: mealRepo } = useBackend()
   const navigate = useNavigate()
   const [now] = useState(() => new Date())
   const [selected, setSelected] = useState(now)
-  const [adding, setAdding] = useState<null | 'menu' | 'task' | 'item'>(null)
+  const [adding, setAdding] = useState<null | 'menu' | 'task' | 'item' | 'event'>(null)
   const [editing, setEditing] = useState<Task | null>(null)
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
+  const [editingMeal, setEditingMeal] = useState<MealSlot | null>(null)
   const isToday = isSameDay(selected, now)
   const personal = scope === 'personal' && showToggle
   const today = dayKey(now)
@@ -40,7 +52,11 @@ export function Today() {
 
   const tasks = useMemo(() => tasksInScope(allTasks ?? [], scope, me.uid, showToggle), [allTasks, scope, me.uid, showToggle])
   const rows = useMemo(() => tasksForDay(tasks, selectedKey, today), [tasks, selectedKey, today])
-  const indicators = useMemo(() => pendingCountByDay(tasks, weekOf(selected), today), [tasks, selected, today])
+  const events = useMemo(() => eventsInScope(allEvents ?? [], scope, me.uid, showToggle), [allEvents, scope, me.uid, showToggle])
+  const week = weekOf(selected)
+  const indicators = useMemo(() => dayIndicators(tasks, events, weekOf(selected), today, members), [tasks, events, selected, today, members])
+  const dayEvents = eventsForDay(events, selectedKey)
+  const { byId: mealsById, history } = useMenuWindow(dayKey(week[0]), dayKey(week[6]))
   const someday = tasks.filter((t) => !t.done && !t.due).length
   const lists = listsInScope(allLists ?? [], scope, me.uid, showToggle)
 
@@ -85,6 +101,31 @@ export function Today() {
 
       <SectionTitle
         action={
+          <Link to="/calendario" className="text-[13px] font-medium text-sage">
+            Abrir
+          </Link>
+        }
+      >
+        Planes
+      </SectionTitle>
+      {dayEvents.length > 0 ? (
+        <Card className="divide-y divide-line p-0">
+          {dayEvents.map((e) => (
+            <EventRow key={e.id} event={e} members={members} me={me.uid} onOpen={() => setEditingEvent(e)} />
+          ))}
+        </Card>
+      ) : (
+        <button className="block w-full text-left" onClick={() => setAdding('event')}>
+          <EmptyState
+            icon={<CalendarDays size={20} />}
+            title="Sin planes"
+            text={isToday ? 'Nada en el calendario hoy. Toca para apuntar algo.' : 'Nada en el calendario ese día. Toca para apuntar algo.'}
+          />
+        </button>
+      )}
+
+      <SectionTitle
+        action={
           <Link to="/tareas" className="text-[13px] font-medium text-sage">
             Ver todas
           </Link>
@@ -123,6 +164,21 @@ export function Today() {
 
       <SectionTitle
         action={
+          <Link to="/calendario/menu" className="text-[13px] font-medium text-sage">
+            Ver menú
+          </Link>
+        }
+      >
+        Comida
+      </SectionTitle>
+      <Card className="divide-y divide-line p-0">
+        {SLOTS.map(({ slot }) => (
+          <MealRow key={slot} slot={slot} meal={mealsById.get(mealId(selectedKey, slot))} members={members} onOpen={() => setEditingMeal(slot)} />
+        ))}
+      </Card>
+
+      <SectionTitle
+        action={
           lists.length > 0 && (
             <Link to="/listas" className="text-[13px] font-medium text-sage">
               Ver listas
@@ -144,21 +200,14 @@ export function Today() {
         </Link>
       )}
 
-      <SectionTitle>Calendario</SectionTitle>
-      <EmptyState
-        icon={<CalendarDays size={20} />}
-        title="Sin planes"
-        text={personal ? 'Tus citas y eventos aparecerán aquí.' : 'Los eventos de casa aparecerán aquí.'}
-      />
-
-      <SectionTitle>Comida</SectionTitle>
-      <EmptyState icon={<UtensilsCrossed size={20} />} title="Menú sin decidir" text="Pronto podréis planificar las comidas de la semana." />
-
       <Fab onClick={() => setAdding('menu')} />
 
       <Sheet open={adding === 'menu'} onClose={() => setAdding(null)} title="Añadir">
         <SheetAction icon={<CheckSquare size={18} />} onClick={() => setAdding('task')} hint={dueLabel(newTaskDue, today)}>
           Tarea
+        </SheetAction>
+        <SheetAction icon={<CalendarDays size={18} />} onClick={() => setAdding('event')} hint={dueLabel(newTaskDue, today)}>
+          Evento
         </SheetAction>
         <SheetAction
           icon={<ShoppingBasket size={18} />}
@@ -184,6 +233,32 @@ export function Today() {
         onDelete={editing ? () => actions.remove(editing) : undefined}
       />
 
+      <EventEditor
+        open={adding === 'event' || !!editingEvent}
+        onClose={() => {
+          setAdding(null)
+          setEditingEvent(null)
+        }}
+        event={editingEvent}
+        defaults={{ date: newTaskDue, scope }}
+        members={members}
+        me={me.uid}
+        showScope={showToggle}
+        onSave={(input) => eventActions.save(input, editingEvent)}
+        onDelete={editingEvent ? () => eventActions.remove(editingEvent) : undefined}
+      />
+
+      <MealEditor
+        target={editingMeal ? { date: selectedKey, slot: editingMeal } : null}
+        onClose={() => setEditingMeal(null)}
+        meal={editingMeal ? mealsById.get(mealId(selectedKey, editingMeal)) : undefined}
+        history={history}
+        members={members}
+        me={me.uid}
+        onSave={(input) => void mealRepo.setMeal(household.id, me.uid, input)}
+        onDelete={editingMeal ? () => void mealRepo.deleteMeal(household.id, selectedKey, editingMeal) : undefined}
+      />
+
       <QuickAddItem open={adding === 'item'} onClose={() => setAdding(null)} lists={lists} />
     </Screen>
   )
@@ -204,7 +279,11 @@ function QuickAddItem({ open, onClose, lists }: { open: boolean; onClose: () => 
     if (!value || !target) return
     const name = lists.find((l) => l.id === target)?.name
     // Para no duplicar, miramos lo que ya hay en la lista una sola vez.
+    // `done` evita repetir: al apuntar, la lista avisa otra vez de inmediato.
+    let done = false
     const off = repo.watchItems(household.id, target, (items) => {
+      if (done) return
+      done = true
       queueMicrotask(() => off())
       const d = decideAdd(items, value)
       if (d.kind === 'duplicate') toast(`Ya estaba en ${name}`)

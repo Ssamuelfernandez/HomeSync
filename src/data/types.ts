@@ -106,3 +106,46 @@ export type TaskInput = Pick<Task, 'title' | 'scope' | 'assignee' | 'due' | 'rep
 
 /** Cambios de estado al completar o deshacer. */
 export type TaskState = Pick<Task, 'done' | 'doneAt' | 'doneBy' | 'lastDoneAt' | 'lastDoneBy' | 'due' | 'assignee'>
+
+/* ---------- Calendario ---------- */
+
+export type EventRepeatUnit = 'week' | 'month' | 'year'
+
+export interface CalendarEvent {
+  id: string
+  title: string
+  scope: Scope
+  ownerId: string
+  createdAt: Date
+  /** Día `yyyy-mm-dd`. */
+  date: string
+  /** Hora `HH:MM` o null si es todo el día. */
+  start: string | null
+  /** Hora `HH:MM` o null. Solo si hay inicio. */
+  end: string | null
+  /** Quién va (uids). Vacío = todo el hogar. */
+  who: string[]
+  /** Repetición: cada semana, mes o año (cumpleaños). null si no se repite. */
+  repeat: EventRepeatUnit | null
+  note: string
+}
+
+export type EventInput = Pick<CalendarEvent, 'title' | 'scope' | 'date' | 'start' | 'end' | 'who' | 'repeat' | 'note'>
+
+/* ---------- Menú semanal ---------- */
+
+export type MealSlot = 'lunch' | 'dinner'
+
+export interface Meal {
+  /** `${date}_${slot}` */
+  id: string
+  date: string
+  slot: MealSlot
+  dish: string
+  ingredients: string[]
+  /** Quién cocina (uid) o null. */
+  cook: string | null
+  updatedBy: string
+}
+
+export type MealInput = Pick<Meal, 'date' | 'slot' | 'dish' | 'ingredients' | 'cook'>
