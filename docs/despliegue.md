@@ -78,6 +78,7 @@ Firebase necesita saber que vas a usar el proyecto desde una web. Al registrarla
 1. En el menú de la izquierda: **Compilación** (en inglés, **Build**) → **Authentication** → **Comenzar**.
 2. Pestaña **Método de acceso** → elige **Google** → activa el interruptor **Habilitar**.
 3. En *Correo electrónico de asistencia del proyecto* elige tu correo y pulsa **Guardar**.
+4. Para que el login funcione también en Safari de iPhone, autoriza la dirección de tu web como vuelta del login de Google. Abre [Google Cloud → Credenciales](https://console.cloud.google.com/apis/credentials), elige arriba tu proyecto de Firebase y entra en el cliente OAuth *Web client (auto created by Google Service)*. En *URIs de redireccionamiento autorizados* pulsa **Agregar URI**, escribe `https://<tu-proyecto>.web.app/__/auth/handler` (con el ID de tu proyecto, el mismo que verás en `authDomain` antes de `.firebaseapp.com`) y pulsa **Guardar**. Google puede tardar unos minutos en aplicarlo.
 
 ### 3.4 Crea la base de datos
 
@@ -173,7 +174,7 @@ Esa **Hosting URL** es la dirección de tu HomeSync. Guárdala.
 - **`Permission denied` o `403`**: has iniciado sesión con otra cuenta de Google. Ejecuta `npx firebase logout`, luego `npx firebase login` y elige la cuenta buena.
 - **La web abre en "modo demo"** o con datos de prueba: el `.env.local` estaba vacío o mal al compilar. Revísalo (paso 4) y vuelve a ejecutar `npm run deploy`.
 - **Al entrar con Google sale un error de dominio no autorizado**: la dirección `.web.app` se autoriza sola, pero si usas otra, añádela en la consola de Firebase en *Authentication → Configuración → Dominios autorizados*.
-- **En iPhone, al entrar con Google sale "Unable to process request due to missing initial state"** o `redirect_uri_mismatch`: la app usa su propia dirección `.web.app` para el login (Safari bloquea el login si va por otro dominio). Para que Google lo acepte, una sola vez: abre [Google Cloud → Credenciales](https://console.cloud.google.com/apis/credentials) con tu proyecto, entra en el cliente *Web client (auto created by Google Service)* y en *URIs de redireccionamiento autorizados* añade `https://<tu-proyecto>.web.app/__/auth/handler`. Guarda y espera unos minutos.
+- **En iPhone, al entrar con Google sale "Unable to process request due to missing initial state"** o `redirect_uri_mismatch`: la app usa su propia dirección `.web.app` para el login (Safari bloquea el login si va por otro dominio). Falta el paso 3.3.4: añade `https://<tu-proyecto>.web.app/__/auth/handler` como URI de redireccionamiento autorizado y espera unos minutos.
 - **Cambias algo en `.env.local`** (por ejemplo para activar Google Calendar): vuelve a ejecutar `npm run deploy`. Las reglas (5.4) solo hay que subirlas de nuevo cuando haya una versión nueva de HomeSync (paso 7).
 
 ## 6. (Opcional) Google Calendar
