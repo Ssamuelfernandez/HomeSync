@@ -1,6 +1,6 @@
 # Spec de la fase 1: base de la app y el hogar
 
-**Carpeta**: `specs/001-base-hogar` | **Creada**: 2026-12-16 | **Estado**: Pendiente del OK de Samuel
+**Carpeta**: `specs/001-base-hogar` | **Creada**: 2026-12-16 | **Estado**: Aprobada
 
 Esta fase deja la app instalable, con login, hogares, miembros y la pantalla de inicio vacía lista para las fases siguientes. Todavía no hay tareas, listas ni calendario reales.
 

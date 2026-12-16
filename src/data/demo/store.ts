@@ -120,7 +120,7 @@ export class DemoAuthService implements AuthService {
 
   async signInWithGoogle() {
     await delay()
-    const user: AppUser = { uid: 'demo-yo', displayName: 'Samuel Fernández', email: 'demo@homesync.local', photoURL: null }
+    const user: AppUser = { uid: 'demo-yo', displayName: 'Alex Romero', email: 'demo@homesync.local', photoURL: null }
     commit((s) => {
       s.session = user
       s.users[user.uid] ??= { householdId: null }

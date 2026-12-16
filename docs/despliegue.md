@@ -1,6 +1,9 @@
-# Monta tu propio HomeSync
+# Instalar HomeSync en tu hogar
 
-Guía paso a paso para tener HomeSync en tu casa con tu propia cuenta de Google. No hace falta servidor ni saber programar: solo seguir los pasos. Calcula una hora la primera vez.
+Esta guía explica, paso a paso, cómo poner en marcha tu propia instalación de HomeSync con tu cuenta de Google. No hace falta servidor ni saber programar. La primera vez lleva alrededor de una hora; las actualizaciones posteriores, un par de minutos.
+
+> [!NOTE]
+> HomeSync está en desarrollo activo. Si algún paso no coincide con lo que ves, puede que la guía o la consola de Firebase hayan cambiado: consulta la versión más reciente de esta guía en el repositorio original y el [CHANGELOG](../CHANGELOG.md).
 
 Cada hogar tiene **su copia del código** (un *fork* en GitHub) y **su propio proyecto de Firebase**, que es donde viven los datos y la web. Es gratis para el uso de una casa (plan Spark de Firebase, sin tarjeta).
 
@@ -12,11 +15,11 @@ Cada hogar tiene **su copia del código** (un *fork* en GitHub) y **su propio pr
 
 ## 1. Haz tu fork
 
-1. Si el repositorio de Samuel es privado, pídele que te añada como colaborador (*Settings → Collaborators*). Te llegará una invitación por correo.
+1. Si el repositorio original es privado, pide acceso a quien lo mantiene. Recibirás una invitación de GitHub por correo.
 2. Abre el repositorio en GitHub y pulsa **Fork** (arriba a la derecha) → **Create fork**.
 3. Ya tienes tu copia en `https://github.com/<tu-usuario>/homesync`.
 
-> Si el repositorio original es privado, tu fork también lo será, y depende del acceso que te dé Samuel. Si algún día te quita el acceso, GitHub borra el fork. Para no depender de eso, Samuel puede hacer el repositorio público (no contiene datos ni claves).
+> Si el repositorio original es privado, tu fork también lo será y dependerá de ese acceso: si se retira, GitHub elimina el fork. Tus datos no se pierden, porque viven en tu proyecto de Firebase, pero dejarás de recibir actualizaciones.
 
 ## 2. Descárgalo en tu ordenador
 
@@ -179,7 +182,7 @@ Para ver tus eventos de Google en HomeSync y copiar los planes de casa a Google 
 
 ## 7. Mantenerlo al día
 
-Cuando Samuel publique novedades, tráelas a tu fork:
+Cuando se publique una versión nueva, revisa el [CHANGELOG](../CHANGELOG.md) por si incluye algún paso extra y tráela a tu fork:
 
 1. Abre tu fork en GitHub. Si hay cambios nuevos verás *This branch is X commits behind*.
 2. Pulsa **Sync fork → Update branch**.
@@ -227,11 +230,11 @@ El repositorio trae una acción (`.github/workflows/deploy.yml`) que, cada vez q
 
 Si falla, abre la ejecución y mira el paso en rojo:
 - *Permission denied* o *403*: a la cuenta de servicio le falta algún rol del paso b.
-- *Tests* en rojo: la versión nueva tiene un fallo. Avisa a Samuel; tu app sigue con la versión anterior.
+- *Tests* en rojo: la versión nueva tiene un fallo. Tu app sigue funcionando con la versión anterior. Abre un issue en el repositorio original para avisar.
 
 ## Preguntas rápidas
 
 - **¿Cuánto cuesta?** Nada para una casa. El plan gratuito de Firebase da de sobra (50 000 lecturas al día). HomeSync no usa nada de pago.
-- **¿Samuel ve mis datos?** No. Tus datos están en tu proyecto de Firebase, con tu cuenta de Google.
+- **¿Quien mantiene HomeSync puede ver mis datos?** No. Tus datos están en tu proyecto de Firebase, con tu cuenta de Google, y nadie más tiene acceso.
 - **¿Y si hago cambios en mi fork?** Puedes, pero *Sync fork* puede dar conflictos si tocas los mismos archivos. Lo más cómodo es no cambiar el código y dejar toda tu configuración en `.env.local` y en las variables de GitHub.
 - **Probar en el móvil sin desplegar**: `npm run dev` muestra una dirección `Network` (por ejemplo `http://192.168.1.50:5173`). Ábrela con el móvil en la misma WiFi y añade esa IP en *Authentication → Configuración → Dominios autorizados*.

@@ -1,6 +1,6 @@
 # Spec de la fase 2: listas de la compra y tareas
 
-**Carpeta**: `specs/002-listas-y-tareas` | **Creada**: 2026-12-16 | **Estado**: En marcha (Samuel prefiere ajustar sobre una base ya hecha)
+**Carpeta**: `specs/002-listas-y-tareas` | **Creada**: 2026-12-16 | **Estado**: En marcha (se ajusta sobre una base ya hecha)
 
 Esta fase trae las dos cosas que más se usan en casa: las listas de la compra y las tareas. Las dos siguen la regla de la constitución: lo básico funciona sin configurar nada y lo avanzado es opcional.
 

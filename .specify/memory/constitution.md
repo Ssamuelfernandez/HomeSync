@@ -1,6 +1,6 @@
 # Constitución de HomeSync
 
-HomeSync es una app web para organizar el hogar: tareas, calendario, listas de la compra, menú semanal y notas. Es un proyecto personal para Samuel y sus amigos, no un producto comercial.
+HomeSync es una app web para organizar el hogar: tareas, calendario, listas de la compra, menú semanal y notas. Es un proyecto personal y de código abierto, pensado para hogares que quieren organizarse sin depender de un servicio de terceros. No es un producto comercial.
 
 ## Principios
 
@@ -44,13 +44,13 @@ Estética minimalista y neutra en tonos pastel:
 
 ## Forma de trabajar
 
-- Spec Kit, en versión ligera: una spec corta y de usuario por fase, que Samuel aprueba. El plan y las tareas se generan sin revisión previa; Samuel valida probando cada PR.
+- Spec Kit, en versión ligera: una spec corta y de usuario por fase, que aprueba quien mantiene el proyecto. El plan y las tareas se generan sin revisión previa; cada PR se valida probándolo.
 - Cada fase llega en un PR que se puede probar en local con `npm run dev`, también desde el móvil en la misma WiFi.
 - El README siempre explica cómo ejecutarlo en local y cómo configurar Firebase.
 - Se prioriza que funcione y sea fácil de leer sobre la perfección. Tests en la lógica que importa (permisos, datos), no por cubrir números.
 
 ## Gobierno
 
-Esta constitución manda sobre las specs y los planes. Cambiarla requiere el OK de Samuel y subir la versión.
+Esta constitución manda sobre las specs y los planes. Cambiarla requiere la aprobación de quien mantiene el proyecto y subir la versión.
 
-**Versión**: 1.1.0 | **Ratificada**: 2026-12-16 | **Última modificación**: 2026-12-16 (sin notificaciones push, OK de Samuel)
+**Versión**: 1.1.0 | **Ratificada**: 2026-12-16 | **Última modificación**: 2026-12-16 (sin notificaciones push)
