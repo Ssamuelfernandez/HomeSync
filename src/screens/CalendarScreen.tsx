@@ -1,4 +1,4 @@
-import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CalendarDays, CalendarSync, CheckSquare, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { CalendarTabs } from '../components/CalendarTabs'
@@ -6,6 +6,8 @@ import { DayStrip } from '../components/DayStrip'
 import { EventEditor } from '../components/EventEditor'
 import { EventRow } from '../components/EventRow'
 import { Fab } from '../components/Fab'
+import { GoogleCalendarSheet } from '../components/GoogleCalendarSheet'
+import { GoogleEventRow } from '../components/GoogleEventRow'
 import { MealEditor } from '../components/MealEditor'
 import { MealRow } from '../components/MealRow'
 import { MonthGrid } from '../components/MonthGrid'
@@ -17,11 +19,13 @@ import { Card, EmptyState, SectionTitle } from '../components/ui'
 import type { CalendarEvent, MealSlot, Task } from '../data/types'
 import { addDays, isSameDay, longDate, monthDays, monthYear, weekOf } from '../logic/dates'
 import { dayIndicators, eventsForDay, eventsInScope } from '../logic/events'
+import { googleEventsForDay, mergePlans, withGoogleDots } from '../logic/googleSync'
 import { mealId, SLOTS } from '../logic/meals'
 import { dayKey, fromKey, tasksForDay, tasksInScope } from '../logic/tasks'
 import { useActiveHousehold, useBackend, useScope } from '../state/app'
 import { useEvents, useTasks } from '../state/content'
 import { useEventActions } from '../state/eventActions'
+import { useGoogleCalendar, useGoogleEvents } from '../state/google'
 import { useMenuWindow } from '../state/menu'
 import { useTaskActions } from '../state/taskActions'
 import { Screen } from './AppLayout'
@@ -44,6 +48,8 @@ export function CalendarScreen() {
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [editingMeal, setEditingMeal] = useState<{ date: string; slot: MealSlot } | null>(null)
+  const [googleOpen, setGoogleOpen] = useState(false)
+  const google = useGoogleCalendar()
 
   const setView = (v: View) => {
     localStorage.setItem(VIEW_KEY, v)
@@ -59,8 +65,12 @@ export function CalendarScreen() {
   const tasks = useMemo(() => tasksInScope(allTasks ?? [], scope, me.uid, showToggle), [allTasks, scope, me.uid, showToggle])
   const events = useMemo(() => eventsInScope(allEvents ?? [], scope, me.uid, showToggle), [allEvents, scope, me.uid, showToggle])
   const visibleDays = view === 'week' ? week : monthDays(selected)
-  const indicators = dayIndicators(tasks, events, visibleDays, today, members)
+  const googleEvents = useGoogleEvents(dayKey(visibleDays[0]), dayKey(visibleDays[visibleDays.length - 1]))
+  const indicators = withGoogleDots(dayIndicators(tasks, events, visibleDays, today, members), googleEvents, visibleDays)
   const dayEvents = eventsForDay(events, key)
+  const dayGoogle = googleEventsForDay(googleEvents, key)
+  // Aviso discreto: la copia a Google está parada porque el permiso caducó.
+  const googleNeedsRenew = google.status === 'expired' && !!google.settings.pushTo
   const dayTasks = tasksForDay(tasks, key, today).filter((r) => r.kind !== 'overdue')
   const newDate = key < today ? today : key
 
@@ -78,6 +88,17 @@ export function CalendarScreen() {
     <Screen>
       <header className="flex items-center justify-between gap-3 pt-4">
         <h1 className="text-[28px] font-semibold tracking-tight">Calendario</h1>
+        <div className="flex items-center gap-2">
+        {google.available && (
+          <button
+            aria-label="Google Calendar"
+            onClick={() => setGoogleOpen(true)}
+            className={`relative grid size-10 place-items-center rounded-full bg-white shadow-soft ${google.status === 'connected' ? 'text-sage' : 'text-muted'}`}
+          >
+            <CalendarSync size={18} />
+            {googleNeedsRenew && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-danger" />}
+          </button>
+        )}
         <div className="flex rounded-full bg-white p-1 shadow-soft" role="tablist" aria-label="Vista">
           {(['week', 'month'] as const).map((v) => (
             <button
@@ -90,6 +111,7 @@ export function CalendarScreen() {
               {v === 'week' ? 'Semana' : 'Mes'}
             </button>
           ))}
+        </div>
         </div>
       </header>
       <div className="mt-4 flex justify-center">
@@ -125,11 +147,15 @@ export function CalendarScreen() {
       <p className="mt-6 px-1 text-[13px] font-medium text-muted">{longDate(selected)}</p>
 
       <SectionTitle>Planes</SectionTitle>
-      {dayEvents.length > 0 ? (
+      {dayEvents.length + dayGoogle.length > 0 ? (
         <Card className="divide-y divide-line p-0">
-          {dayEvents.map((e) => (
-            <EventRow key={e.id} event={e} members={members} me={me.uid} onOpen={() => setEditingEvent(e)} />
-          ))}
+          {mergePlans(dayEvents, dayGoogle).map((p) =>
+            p.kind === 'homesync' ? (
+              <EventRow key={p.event.id} event={p.event} members={members} me={me.uid} onOpen={() => setEditingEvent(p.event)} />
+            ) : (
+              <GoogleEventRow key={p.event.id} event={p.event} calendars={google.calendars ?? []} />
+            ),
+          )}
         </Card>
       ) : (
         <button className="block w-full text-left" onClick={() => setAdding('event')}>
@@ -181,6 +207,8 @@ export function CalendarScreen() {
       </Card>
 
       <Fab onClick={() => setAdding('menu')} />
+
+      <GoogleCalendarSheet open={googleOpen} onClose={() => setGoogleOpen(false)} />
 
       <Sheet open={adding === 'menu'} onClose={() => setAdding(null)} title="Añadir">
         <SheetAction icon={<CalendarDays size={18} />} onClick={() => setAdding('event')} hint={longDate(fromKey(newDate))}>
