@@ -2,7 +2,20 @@
  * Interfaces de la capa de datos. La UI solo conoce estas interfaces;
  * Firebase y el modo demo son implementaciones intercambiables.
  */
-import type { AppUser, Household, Invite, Member, ProfilePatch, Role } from './types'
+import type {
+  AppUser,
+  Household,
+  Invite,
+  ListInput,
+  ListItem,
+  Member,
+  ProfilePatch,
+  Role,
+  ShoppingList,
+  Task,
+  TaskInput,
+  TaskState,
+} from './types'
 
 export type Unsubscribe = () => void
 
@@ -36,8 +49,33 @@ export interface HouseholdRepository {
   clearUserHousehold(uid: string): Promise<void>
 }
 
+/** Listas de la compra. `watchLists` devuelve las del hogar y mis personales. */
+export interface ListRepository {
+  watchLists(householdId: string, uid: string, cb: (lists: ShoppingList[]) => void): Unsubscribe
+  watchItems(householdId: string, listId: string, cb: (items: ListItem[]) => void): Unsubscribe
+
+  createList(householdId: string, uid: string, input: ListInput): Promise<string>
+  updateList(householdId: string, listId: string, patch: Partial<ListInput>): Promise<void>
+  /** Borra la lista y todos sus artículos. */
+  deleteList(householdId: string, listId: string): Promise<void>
+
+  addItem(householdId: string, listId: string, uid: string, text: string): Promise<void>
+  updateItem(householdId: string, listId: string, itemId: string, patch: Partial<Pick<ListItem, 'text' | 'checked' | 'checkedBy'>>): Promise<void>
+  deleteItems(householdId: string, listId: string, itemIds: string[]): Promise<void>
+}
+
+/** Tareas. `watchTasks` devuelve las del hogar y mis personales. */
+export interface TaskRepository {
+  watchTasks(householdId: string, uid: string, cb: (tasks: Task[]) => void): Unsubscribe
+  createTask(householdId: string, uid: string, input: TaskInput): Promise<string>
+  updateTask(householdId: string, taskId: string, patch: Partial<TaskInput & TaskState>): Promise<void>
+  deleteTask(householdId: string, taskId: string): Promise<void>
+}
+
 export interface DataBackend {
   kind: 'firebase' | 'demo'
   auth: AuthService
   households: HouseholdRepository
+  lists: ListRepository
+  tasks: TaskRepository
 }

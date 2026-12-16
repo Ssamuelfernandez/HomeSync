@@ -13,7 +13,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
       <button aria-label="Cerrar" className="absolute inset-0 bg-ink/25" onClick={onClose} />
-      <div className="relative w-full max-w-md rounded-t-[2rem] bg-ivory px-5 pt-3 pb-safe shadow-float">
+      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[2rem] bg-ivory px-5 pt-3 pb-safe shadow-float">
         <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-sand" />
         {title && <h3 className="mb-3 px-1 text-[17px] font-semibold">{title}</h3>}
         <div className="pb-3">{children}</div>

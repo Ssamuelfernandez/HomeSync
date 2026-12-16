@@ -1,13 +1,9 @@
 import {
   collection,
-  connectFirestoreEmulator,
   doc,
   getDoc,
   getDocs,
-  initializeFirestore,
   onSnapshot,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   query,
   serverTimestamp,
   setDoc,
@@ -22,9 +18,7 @@ import { inviteExpiry } from '../../logic/invites'
 import { newMember, nextFreeColor } from '../../logic/members'
 import type { HouseholdRepository } from '../ports'
 import type { AppUser, Household, Invite, Member, ProfilePatch, Role } from '../types'
-import { getFirebaseApp, useEmulators } from './app'
-
-const toDate = (v: unknown): Date => (v instanceof Timestamp ? v.toDate() : new Date())
+import { getDb, toDate } from './app'
 
 function toHousehold(id: string, d: DocumentData): Household {
   return { id, name: d.name, createdBy: d.createdBy, createdAt: toDate(d.createdAt) }
@@ -67,15 +61,7 @@ function memberData(m: Member, extra: Record<string, unknown> = {}) {
 }
 
 export class FirestoreHouseholdRepository implements HouseholdRepository {
-  private db: Firestore
-
-  constructor() {
-    // Caché persistente: la app abre sin conexión con lo último que tenía.
-    this.db = initializeFirestore(getFirebaseApp(), {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-    })
-    if (useEmulators) connectFirestoreEmulator(this.db, '127.0.0.1', 8080)
-  }
+  private db: Firestore = getDb()
 
   private userRef = (uid: string) => doc(this.db, 'users', uid)
   private householdRef = (hid: string) => doc(this.db, 'households', hid)

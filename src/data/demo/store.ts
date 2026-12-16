@@ -4,8 +4,21 @@
  */
 import { inviteExpiry } from '../../logic/invites'
 import { newMember, nextFreeColor } from '../../logic/members'
-import type { AuthService, HouseholdRepository } from '../ports'
-import type { AppUser, Household, Invite, Member, ProfilePatch, Role } from '../types'
+import type { AuthService, HouseholdRepository, ListRepository, TaskRepository } from '../ports'
+import type {
+  AppUser,
+  Household,
+  Invite,
+  ListInput,
+  ListItem,
+  Member,
+  ProfilePatch,
+  Role,
+  ShoppingList,
+  Task,
+  TaskInput,
+  TaskState,
+} from '../types'
 
 const KEY = 'homesync-demo'
 
@@ -15,11 +28,26 @@ export interface DemoState {
   households: Record<string, Household>
   members: Record<string, Record<string, Member>>
   invites: Record<string, Record<string, Invite>>
+  /** Por hogar. */
+  lists: Record<string, Record<string, ShoppingList>>
+  /** Por lista. */
+  items: Record<string, Record<string, ListItem>>
+  /** Por hogar. */
+  tasks: Record<string, Record<string, Task>>
 }
 
-const empty = (): DemoState => ({ session: null, users: {}, households: {}, members: {}, invites: {} })
+const empty = (): DemoState => ({
+  session: null,
+  users: {},
+  households: {},
+  members: {},
+  invites: {},
+  lists: {},
+  items: {},
+  tasks: {},
+})
 
-const DATE_KEYS = new Set(['createdAt', 'joinedAt', 'expiresAt'])
+const DATE_KEYS = new Set(['createdAt', 'joinedAt', 'expiresAt', 'doneAt', 'lastDoneAt'])
 
 function load(): DemoState {
   try {
@@ -195,6 +223,104 @@ export class DemoHouseholdRepository implements HouseholdRepository {
   async clearUserHousehold(uid: string) {
     commit((s) => {
       s.users[uid] = { householdId: null }
+    })
+  }
+}
+
+/** Lo del hogar y lo personal mío, como en las reglas de Firestore. */
+const visible = <T extends { scope: string; ownerId: string }>(x: T) => x.scope === 'household' || x.ownerId === state.session?.uid
+
+export class DemoListRepository implements ListRepository {
+  watchLists(hid: string, _uid: string, cb: (l: ShoppingList[]) => void) {
+    return watch(
+      (s) =>
+        Object.values(s.lists[hid] ?? {})
+          .filter(visible)
+          .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+      cb,
+    )
+  }
+
+  watchItems(_hid: string, listId: string, cb: (i: ListItem[]) => void) {
+    return watch((s) => Object.values(s.items[listId] ?? {}), cb)
+  }
+
+  async createList(hid: string, uid: string, input: ListInput) {
+    const list: ShoppingList = { id: id(), name: input.name.trim(), store: input.store.trim(), scope: input.scope, ownerId: uid, createdAt: new Date() }
+    commit((s) => {
+      s.lists[hid] = { ...s.lists[hid], [list.id]: list }
+    })
+    return list.id
+  }
+
+  async updateList(hid: string, listId: string, patch: Partial<ListInput>) {
+    commit((s) => {
+      Object.assign(s.lists[hid][listId], patch)
+    })
+  }
+
+  async deleteList(hid: string, listId: string) {
+    commit((s) => {
+      delete s.lists[hid][listId]
+      delete s.items[listId]
+    })
+  }
+
+  async addItem(_hid: string, listId: string, uid: string, text: string) {
+    const item: ListItem = { id: id(), text: text.trim(), checked: false, addedBy: uid, checkedBy: null, createdAt: new Date() }
+    commit((s) => {
+      s.items[listId] = { ...s.items[listId], [item.id]: item }
+    })
+  }
+
+  async updateItem(_hid: string, listId: string, itemId: string, patch: Partial<Pick<ListItem, 'text' | 'checked' | 'checkedBy'>>) {
+    commit((s) => {
+      const it = s.items[listId]?.[itemId]
+      if (it) Object.assign(it, patch)
+    })
+  }
+
+  async deleteItems(_hid: string, listId: string, itemIds: string[]) {
+    commit((s) => {
+      for (const i of itemIds) delete s.items[listId]?.[i]
+    })
+  }
+}
+
+export class DemoTaskRepository implements TaskRepository {
+  watchTasks(hid: string, _uid: string, cb: (t: Task[]) => void) {
+    return watch((s) => Object.values(s.tasks[hid] ?? {}).filter(visible), cb)
+  }
+
+  async createTask(hid: string, uid: string, input: TaskInput) {
+    const task: Task = {
+      ...input,
+      title: input.title.trim(),
+      id: id(),
+      ownerId: uid,
+      createdAt: new Date(),
+      done: false,
+      doneAt: null,
+      doneBy: null,
+      lastDoneAt: null,
+      lastDoneBy: null,
+    }
+    commit((s) => {
+      s.tasks[hid] = { ...s.tasks[hid], [task.id]: task }
+    })
+    return task.id
+  }
+
+  async updateTask(hid: string, taskId: string, patch: Partial<TaskInput & TaskState>) {
+    commit((s) => {
+      const t = s.tasks[hid]?.[taskId]
+      if (t) Object.assign(t, patch)
+    })
+  }
+
+  async deleteTask(hid: string, taskId: string) {
+    commit((s) => {
+      delete s.tasks[hid]?.[taskId]
     })
   }
 }

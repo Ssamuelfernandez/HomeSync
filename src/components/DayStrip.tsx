@@ -1,4 +1,5 @@
 import { isSameDay, weekdayShort, weekOf } from '../logic/dates'
+import { dayKey } from '../logic/tasks'
 
 /**
  * Tira de días de la semana en píldoras. Las píldoras son algo más altas
@@ -13,7 +14,7 @@ export function DayStrip({
   selected: Date
   onSelect: (d: Date) => void
   today: Date
-  /** Número de cosas por día, clave `yyyy-m-d`. */
+  /** Número de cosas por día, clave `yyyy-mm-dd`. */
   indicators?: Record<string, number>
 }) {
   const days = weekOf(selected)
@@ -22,7 +23,7 @@ export function DayStrip({
       {days.map((d) => {
         const active = isSameDay(d, selected)
         const isToday = isSameDay(d, today)
-        const count = indicators[`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`] ?? 0
+        const count = indicators[dayKey(d)] ?? 0
         return (
           <button
             key={d.toISOString()}

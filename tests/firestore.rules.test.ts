@@ -3,7 +3,20 @@
  *   npm run test:rules
  */
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { deleteDoc, doc, getDoc, setDoc, Timestamp, updateDoc, writeBatch, type Firestore } from 'firebase/firestore'
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
@@ -32,8 +45,34 @@ async function seed() {
     await setDoc(doc(d, 'households/h1/invites/ok'), { ...invite, expiresAt: Timestamp.fromMillis(Date.now() + 864e5) })
     await setDoc(doc(d, 'households/h1/invites/old'), { ...invite, expiresAt: Timestamp.fromMillis(Date.now() - 1000) })
     await setDoc(doc(d, 'households/h1/invites/off'), { ...invite, revoked: true, expiresAt: Timestamp.fromMillis(Date.now() + 864e5) })
+    // Listas y tareas: una del hogar y una personal de Ana.
+    await setDoc(doc(d, 'households/h1/lists/casa'), list('ana', 'household'))
+    await setDoc(doc(d, 'households/h1/lists/ana'), list('ana', 'personal'))
+    await setDoc(doc(d, 'households/h1/lists/casa/items/leche'), item('ana'))
+    await setDoc(doc(d, 'households/h1/lists/ana/items/regalo'), item('ana'))
+    await setDoc(doc(d, 'households/h1/tasks/basura'), task('ana', 'household'))
+    await setDoc(doc(d, 'households/h1/tasks/medico'), task('ana', 'personal'))
   })
 }
+
+const list = (owner: string, scope: string) => ({ name: 'Mercadona', store: '', scope, ownerId: owner, createdAt: Timestamp.now() })
+const item = (by: string) => ({ text: 'Leche', checked: false, addedBy: by, checkedBy: null, createdAt: Timestamp.now() })
+const task = (owner: string, scope: string, extra: Record<string, unknown> = {}) => ({
+  title: 'Sacar la basura',
+  scope,
+  ownerId: owner,
+  createdAt: Timestamp.now(),
+  assignee: null,
+  due: '2026-12-16',
+  repeat: null,
+  rotation: null,
+  done: false,
+  doneAt: null,
+  doneBy: null,
+  lastDoneAt: null,
+  lastDoneBy: null,
+  ...extra,
+})
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
@@ -159,5 +198,101 @@ describe('invitaciones', () => {
 
   it('una invitación anulada no se puede reactivar', async () => {
     await assertFails(updateDoc(doc(db('ana'), 'households/h1/invites/off'), { revoked: false }))
+  })
+})
+
+describe('listas de la compra', () => {
+  it('los miembros ven las listas del hogar; los de fuera no', async () => {
+    await assertSucceeds(getDoc(doc(db('bea'), 'households/h1/lists/casa')))
+    await assertSucceeds(getDoc(doc(db('bea'), 'households/h1/lists/casa/items/leche')))
+    await assertFails(getDoc(doc(db('carla'), 'households/h1/lists/casa')))
+    await assertFails(getDoc(doc(db('carla'), 'households/h1/lists/casa/items/leche')))
+  })
+
+  it('lo personal solo lo ve su dueño, también los artículos', async () => {
+    await assertSucceeds(getDoc(doc(db('ana'), 'households/h1/lists/ana/items/regalo')))
+    await assertFails(getDoc(doc(db('bea'), 'households/h1/lists/ana')))
+    await assertFails(getDoc(doc(db('bea'), 'households/h1/lists/ana/items/regalo')))
+    await assertFails(setDoc(doc(db('bea'), 'households/h1/lists/ana/items/x'), item('bea')))
+  })
+
+  it('las consultas de la app funcionan', async () => {
+    const col = collection(db('bea'), 'households/h1/lists')
+    await assertSucceeds(getDocs(query(col, where('scope', '==', 'household'))))
+    await assertSucceeds(getDocs(query(col, where('scope', '==', 'personal'), where('ownerId', '==', 'bea'))))
+    // Pedirlo todo de golpe incluiría lo personal de otros: se rechaza.
+    await assertFails(getDocs(col))
+  })
+
+  it('crear lista a mi nombre, no al de otro', async () => {
+    await assertSucceeds(setDoc(doc(db('bea'), 'households/h1/lists/n'), list('bea', 'household')))
+    await assertFails(setDoc(doc(db('bea'), 'households/h1/lists/m'), list('ana', 'household')))
+    await assertFails(setDoc(doc(db('carla'), 'households/h1/lists/c'), list('carla', 'household')))
+  })
+
+  it('tachar, apuntar y borrar en una lista del hogar', async () => {
+    const d = db('bea')
+    await assertSucceeds(updateDoc(doc(d, 'households/h1/lists/casa/items/leche'), { checked: true, checkedBy: 'bea' }))
+    await assertSucceeds(setDoc(doc(d, 'households/h1/lists/casa/items/pan'), item('bea')))
+    await assertFails(setDoc(doc(d, 'households/h1/lists/casa/items/x'), item('ana')))
+    await assertFails(updateDoc(doc(d, 'households/h1/lists/casa/items/leche'), { addedBy: 'bea' }))
+    await assertSucceeds(deleteDoc(doc(d, 'households/h1/lists/casa/items/leche')))
+  })
+
+  it('solo el dueño pasa una lista del hogar a personal', async () => {
+    await assertFails(updateDoc(doc(db('bea'), 'households/h1/lists/casa'), { scope: 'personal' }))
+    await assertSucceeds(updateDoc(doc(db('bea'), 'households/h1/lists/casa'), { name: 'Súper' }))
+    await assertSucceeds(updateDoc(doc(db('ana'), 'households/h1/lists/casa'), { scope: 'personal' }))
+  })
+})
+
+describe('tareas', () => {
+  it('lo del hogar para los miembros, lo personal para su dueño', async () => {
+    await assertSucceeds(getDoc(doc(db('bea'), 'households/h1/tasks/basura')))
+    await assertFails(getDoc(doc(db('carla'), 'households/h1/tasks/basura')))
+    await assertSucceeds(getDoc(doc(db('ana'), 'households/h1/tasks/medico')))
+    await assertFails(getDoc(doc(db('bea'), 'households/h1/tasks/medico')))
+    await assertFails(updateDoc(doc(db('bea'), 'households/h1/tasks/medico'), { done: true }))
+  })
+
+  it('crear con responsable, repetición y turnos', async () => {
+    const t = task('bea', 'household', { assignee: 'ana', repeat: { every: 1, unit: 'week' }, rotation: ['ana', 'bea'] })
+    await assertSucceeds(setDoc(doc(db('bea'), 'households/h1/tasks/t1'), t))
+  })
+
+  it('el responsable tiene que ser del hogar', async () => {
+    await assertFails(setDoc(doc(db('bea'), 'households/h1/tasks/t2'), task('bea', 'household', { assignee: 'carla' })))
+  })
+
+  it('una tarea personal no se asigna a otro ni tiene turnos', async () => {
+    await assertFails(setDoc(doc(db('bea'), 'households/h1/tasks/t3'), task('bea', 'personal', { assignee: 'ana' })))
+    await assertFails(setDoc(doc(db('bea'), 'households/h1/tasks/t4'), task('bea', 'personal', { rotation: ['bea'] })))
+    await assertSucceeds(setDoc(doc(db('bea'), 'households/h1/tasks/t5'), task('bea', 'personal', { assignee: 'bea' })))
+  })
+
+  it('datos raros se rechazan', async () => {
+    const d = db('bea')
+    await assertFails(setDoc(doc(d, 'households/h1/tasks/x1'), task('bea', 'household', { due: 'mañana' })))
+    await assertFails(setDoc(doc(d, 'households/h1/tasks/x2'), task('bea', 'household', { repeat: { every: 0, unit: 'day' } })))
+    await assertFails(setDoc(doc(d, 'households/h1/tasks/x3'), task('bea', 'household', { title: '' })))
+    await assertFails(setDoc(doc(d, 'households/h1/tasks/x4'), task('bea', 'household', { puntos: 10 })))
+  })
+
+  it('cualquier miembro completa, edita y borra lo del hogar', async () => {
+    const d = db('bea')
+    await assertSucceeds(
+      updateDoc(doc(d, 'households/h1/tasks/basura'), { done: true, doneAt: Timestamp.now(), doneBy: 'bea', lastDoneAt: Timestamp.now(), lastDoneBy: 'bea' }),
+    )
+    await assertSucceeds(updateDoc(doc(d, 'households/h1/tasks/basura'), { due: null, assignee: 'bea' }))
+    await assertFails(updateDoc(doc(d, 'households/h1/tasks/basura'), { ownerId: 'bea' }))
+    await assertFails(updateDoc(doc(d, 'households/h1/tasks/basura'), { scope: 'personal' }))
+    await assertSucceeds(deleteDoc(doc(d, 'households/h1/tasks/basura')))
+  })
+
+  it('las consultas de la app funcionan', async () => {
+    const col = collection(db('bea'), 'households/h1/tasks')
+    await assertSucceeds(getDocs(query(col, where('scope', '==', 'household'))))
+    await assertSucceeds(getDocs(query(col, where('scope', '==', 'personal'), where('ownerId', '==', 'bea'))))
+    await assertFails(getDocs(col))
   })
 })

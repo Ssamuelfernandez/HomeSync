@@ -6,8 +6,11 @@ import { AppLayout } from './screens/AppLayout'
 import { ComingSoon } from './screens/ComingSoon'
 import { HouseholdScreen } from './screens/HouseholdScreen'
 import { InviteScreen } from './screens/InviteScreen'
+import { ListDetail } from './screens/ListDetail'
+import { ListsScreen } from './screens/ListsScreen'
 import { Onboarding } from './screens/Onboarding'
 import { ProfileScreen } from './screens/ProfileScreen'
+import { TasksScreen } from './screens/TasksScreen'
 import { Today } from './screens/Today'
 import { Welcome } from './screens/Welcome'
 
@@ -33,9 +36,10 @@ const router = createBrowserRouter([
           { index: true, element: <Today /> },
           { path: 'hogar', element: <HouseholdScreen /> },
           { path: 'hogar/perfil', element: <ProfileScreen /> },
-          { path: 'tareas', element: <ComingSoon title="Tareas" text="Tareas con o sin responsable, repetición y rotación opcionales." /> },
+          { path: 'tareas', element: <TasksScreen /> },
           { path: 'calendario', element: <ComingSoon title="Calendario" text="El calendario compartido, sincronizado con Google Calendar." /> },
-          { path: 'listas', element: <ComingSoon title="Listas" text="Listas de la compra por tienda, compartidas al instante." /> },
+          { path: 'listas', element: <ListsScreen /> },
+          { path: 'listas/:listId', element: <ListDetail /> },
           { path: '*', element: <ComingSoon title="Ups" text="Esta página no existe." /> },
         ],
       },
