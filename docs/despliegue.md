@@ -102,18 +102,75 @@ Abre `.env.local` con cualquier editor de texto (VS Code, el Bloc de notas...) y
 
 Estos valores no son secretos (acaban dentro de la web), pero `.env.local` nunca se sube a git, así que tu fork sigue siendo igual que el original.
 
-## 5. Sube las reglas y la web
+## 5. Sube las reglas y publica la web
+
+Aquí publicas HomeSync en internet, en tu proyecto de Firebase. Se hace desde una **terminal** en la carpeta del proyecto, con la herramienta `firebase` que ya viene incluida (por eso se escribe `npx firebase` y no solo `firebase`). Antes de empezar, comprueba que tienes el `.env.local` relleno (paso 4): la web se publica con lo que haya en ese archivo.
+
+### 5.1 Abre una terminal en la carpeta del proyecto
+
+- **Con VS Code**: abre la carpeta `homesync` (*Archivo → Abrir carpeta*) y luego *Terminal → Nuevo terminal*. Se abre abajo, ya en la carpeta correcta.
+- **Sin VS Code**: abre la Terminal (Mac) o el Símbolo del sistema (Windows) y entra en la carpeta con `cd`, por ejemplo `cd Documentos/homesync`.
+
+Cada comando de abajo se escribe (o se pega) y se ejecuta con **Enter**, uno a uno, esperando a que termine el anterior.
+
+### 5.2 Inicia sesión en Firebase
 
 ```bash
 npx firebase login
-npx firebase use --add        # elige tu proyecto y ponle el alias "default"
+```
+
+- La primera vez puede preguntarte si quieres activar Gemini o enviar datos de uso a Firebase. Responde lo que quieras (`n` y Enter vale).
+- Se abre el navegador: **elige la misma cuenta de Google con la que creaste el proyecto** y pulsa *Permitir*.
+- En la terminal verás `Success! Logged in as tu-correo@gmail.com`.
+
+### 5.3 Elige tu proyecto
+
+```bash
+npx firebase use --add
+```
+
+1. Te muestra la lista de tus proyectos de Firebase. Muévete con las **flechas ↑ ↓**, colócate en el tuyo (por ejemplo `homesync-casa-ana-d81fd`) y pulsa **Enter**.
+2. Te pregunta *What alias do you want to use for this project?*. Escribe `default` y pulsa **Enter**.
+3. Verás `Now using alias default (homesync-casa-ana-d81fd)`. Esto crea un archivo `.firebaserc` en la carpeta que recuerda tu proyecto, así que no tendrás que repetirlo.
+
+### 5.4 Sube las reglas de seguridad
+
+```bash
 npx firebase deploy --only firestore:rules
+```
+
+Sube a tu base de datos las reglas que deciden quién puede ver y cambiar cada cosa (por ejemplo, que solo los miembros de tu hogar vean tus listas). Hasta este momento la base de datos estaba cerrada a todo el mundo. Debe terminar con `✔ Deploy complete!`.
+
+### 5.5 Publica la web
+
+```bash
 npm run deploy
 ```
 
-La app queda en `https://<tu-proyecto>.web.app`. Ábrela en el móvil, entra con Google y crea tu hogar. Para instalarla: iPhone, botón Compartir → *Añadir a pantalla de inicio*; Android, menú ⋮ → *Instalar aplicación*.
+Este comando hace dos cosas: **compila** la app con tu `.env.local` (tarda un poco y saca bastante texto, es normal) y la **sube** a Firebase Hosting. Al final verás algo así:
 
-Para invitar a los demás: **Hogar → Crear enlace de invitación** y compártelo por WhatsApp.
+```
+✔  Deploy complete!
+
+Hosting URL: https://homesync-casa-ana-d81fd.web.app
+```
+
+Esa **Hosting URL** es la dirección de tu HomeSync. Guárdala.
+
+### 5.6 Ábrela en el móvil e invita a tu gente
+
+1. Abre la dirección en el móvil, pulsa **Entrar con Google** y crea tu hogar.
+2. Instálala como app: en **iPhone**, desde Safari, botón Compartir → *Añadir a pantalla de inicio*; en **Android**, desde Chrome, menú ⋮ → *Instalar aplicación* (o *Añadir a pantalla de inicio*).
+3. Para invitar a los demás: **Hogar → Crear enlace de invitación** y compártelo por WhatsApp. El enlace dura 7 días.
+
+### Si algo falla
+
+- **Windows: `No se puede cargar el archivo ... npx.ps1 porque la ejecución de scripts está deshabilitada`.** Es PowerShell. Abre el *Símbolo del sistema* (cmd) en vez de PowerShell, o en VS Code cambia el terminal con la flecha ▾ junto al **+** → *Command Prompt*. Y repite el comando.
+- **`No currently active project`** o te pide un proyecto: no has hecho el paso 5.3, o estás en otra carpeta. Comprueba que estás en `homesync` y repite `npx firebase use --add`.
+- **`Permission denied` o `403`**: has iniciado sesión con otra cuenta de Google. Ejecuta `npx firebase logout`, luego `npx firebase login` y elige la cuenta buena.
+- **La web abre en "modo demo"** o con datos de prueba: el `.env.local` estaba vacío o mal al compilar. Revísalo (paso 4) y vuelve a ejecutar `npm run deploy`.
+- **Al entrar con Google sale un error de dominio no autorizado**: la dirección `.web.app` se autoriza sola, pero si usas otra, añádela en la consola de Firebase en *Authentication → Configuración → Dominios autorizados*.
+- **Cambias algo en `.env.local`** (por ejemplo para activar Google Calendar): vuelve a ejecutar `npm run deploy`. Las reglas (5.4) solo hay que subirlas de nuevo cuando haya una versión nueva de HomeSync (paso 7).
 
 ## 6. (Opcional) Google Calendar
 
