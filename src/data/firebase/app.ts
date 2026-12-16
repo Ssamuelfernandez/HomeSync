@@ -14,12 +14,25 @@ import {
 export function firebaseConfigFromEnv() {
   return {
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    authDomain: authDomainFor(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
     projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
     storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
     messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
     appId: import.meta.env.VITE_FIREBASE_APP_ID,
   }
+}
+
+/**
+ * Safari en iPhone (y otros navegadores con almacenamiento particionado) rompen el login con
+ * Google si la página de login de Firebase vive en otro dominio que la app: sale el error
+ * "missing initial state". Firebase Hosting sirve esa página (/__/auth/...) en cualquier dominio
+ * del sitio, así que si la app se abre desde Hosting usamos ese mismo dominio y el login queda
+ * en el mismo sitio que la app.
+ */
+export function authDomainFor(configured: string | undefined, host = typeof location === 'undefined' ? '' : location.host) {
+  const hostname = host.split(':')[0]
+  if (hostname.endsWith('.web.app') || hostname.endsWith('.firebaseapp.com')) return host
+  return configured
 }
 
 let app: FirebaseApp | null = null

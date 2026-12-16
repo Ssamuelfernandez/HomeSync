@@ -8,6 +8,14 @@ Cada versión indica, en **Al actualizar**, si hace falta algún paso además de
 
 ## Sin publicar
 
+### Corregido
+
+- El login con Google ya funciona en Safari de iPhone (antes mostraba *"missing initial state"*): cuando la app se sirve desde Firebase Hosting, el login pasa por su mismo dominio.
+
+### Al actualizar
+
+- Paso nuevo, una sola vez: añade `https://<tu-proyecto>.web.app/__/auth/handler` como URI de redireccionamiento autorizado del cliente OAuth de Google (ver [paso 3.3.4 de la guía](docs/despliegue.md#33-activa-el-login-con-google)). Hazlo antes de desplegar la versión nueva, o el login con Google dará `redirect_uri_mismatch`.
+
 ### Cambiado
 
 - Documentación revisada: README con capturas de pantalla y estructura nueva, guía de instalación y de Google Calendar con un tono neutro, y este CHANGELOG.
