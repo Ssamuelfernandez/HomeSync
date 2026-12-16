@@ -10,6 +10,7 @@ import {
   getDoc,
   getDocs,
   query,
+  serverTimestamp,
   setDoc,
   Timestamp,
   updateDoc,
@@ -52,6 +53,10 @@ async function seed() {
     await setDoc(doc(d, 'households/h1/lists/ana/items/regalo'), item('ana'))
     await setDoc(doc(d, 'households/h1/tasks/basura'), task('ana', 'household'))
     await setDoc(doc(d, 'households/h1/tasks/medico'), task('ana', 'personal'))
+    // Eventos: uno del hogar y uno personal de Ana. Una comida del menú.
+    await setDoc(doc(d, 'households/h1/events/cena'), event('ana', 'household'))
+    await setDoc(doc(d, 'households/h1/events/dentista'), event('ana', 'personal'))
+    await setDoc(doc(d, 'households/h1/meals/2026-12-16_lunch'), { ...meal('ana'), updatedAt: Timestamp.now() })
   })
 }
 
@@ -71,6 +76,31 @@ const task = (owner: string, scope: string, extra: Record<string, unknown> = {})
   doneBy: null,
   lastDoneAt: null,
   lastDoneBy: null,
+  ...extra,
+})
+
+const event = (owner: string, scope: string, extra: Record<string, unknown> = {}) => ({
+  title: 'Cena con amigos',
+  scope,
+  ownerId: owner,
+  createdAt: Timestamp.now(),
+  date: '2026-12-18',
+  start: '21:00',
+  end: null,
+  who: [],
+  repeat: null,
+  note: '',
+  ...extra,
+})
+
+const meal = (by: string, extra: Record<string, unknown> = {}) => ({
+  date: '2026-12-16',
+  slot: 'lunch',
+  dish: 'Lentejas',
+  ingredients: ['lentejas', 'chorizo'],
+  cook: null,
+  updatedBy: by,
+  updatedAt: serverTimestamp(),
   ...extra,
 })
 
@@ -294,5 +324,87 @@ describe('tareas', () => {
     await assertSucceeds(getDocs(query(col, where('scope', '==', 'household'))))
     await assertSucceeds(getDocs(query(col, where('scope', '==', 'personal'), where('ownerId', '==', 'bea'))))
     await assertFails(getDocs(col))
+  })
+})
+
+describe('eventos del calendario', () => {
+  it('lo del hogar para los miembros, lo personal para su dueño', async () => {
+    await assertSucceeds(getDoc(doc(db('bea'), 'households/h1/events/cena')))
+    await assertFails(getDoc(doc(db('carla'), 'households/h1/events/cena')))
+    await assertSucceeds(getDoc(doc(db('ana'), 'households/h1/events/dentista')))
+    await assertFails(getDoc(doc(db('bea'), 'households/h1/events/dentista')))
+    await assertFails(updateDoc(doc(db('bea'), 'households/h1/events/dentista'), { title: 'X' }))
+    await assertFails(deleteDoc(doc(db('bea'), 'households/h1/events/dentista')))
+  })
+
+  it('crear con hora, personas, repetición y nota', async () => {
+    const e = event('bea', 'household', { start: '17:30', end: '18:15', who: ['ana', 'bea'], repeat: 'year', note: 'Llevar tarta' })
+    await assertSucceeds(setDoc(doc(db('bea'), 'households/h1/events/e1'), e))
+  })
+
+  it('no a nombre de otro ni desde fuera', async () => {
+    await assertFails(setDoc(doc(db('bea'), 'households/h1/events/e2'), event('ana', 'household')))
+    await assertFails(setDoc(doc(db('carla'), 'households/h1/events/e3'), event('carla', 'household')))
+  })
+
+  it('un evento personal no lleva a otros', async () => {
+    await assertFails(setDoc(doc(db('bea'), 'households/h1/events/e4'), event('bea', 'personal', { who: ['ana'] })))
+    await assertSucceeds(setDoc(doc(db('bea'), 'households/h1/events/e5'), event('bea', 'personal', { who: ['bea'] })))
+  })
+
+  it('datos raros se rechazan', async () => {
+    const d = db('bea')
+    await assertFails(setDoc(doc(d, 'households/h1/events/x1'), event('bea', 'household', { date: 'el jueves' })))
+    await assertFails(setDoc(doc(d, 'households/h1/events/x2'), event('bea', 'household', { start: '25:00' })))
+    await assertFails(setDoc(doc(d, 'households/h1/events/x3'), event('bea', 'household', { start: '18:00', end: '17:00' })))
+    await assertFails(setDoc(doc(d, 'households/h1/events/x4'), event('bea', 'household', { start: null, end: '17:00' })))
+    await assertFails(setDoc(doc(d, 'households/h1/events/x5'), event('bea', 'household', { repeat: 'day' })))
+    await assertFails(setDoc(doc(d, 'households/h1/events/x6'), event('bea', 'household', { title: '' })))
+    await assertFails(setDoc(doc(d, 'households/h1/events/x7'), event('bea', 'household', { color: 'red' })))
+  })
+
+  it('cualquier miembro edita y borra lo del hogar; solo el dueño lo hace personal', async () => {
+    const d = db('bea')
+    await assertSucceeds(updateDoc(doc(d, 'households/h1/events/cena'), { start: '21:30', who: ['bea'] }))
+    await assertFails(updateDoc(doc(d, 'households/h1/events/cena'), { scope: 'personal' }))
+    await assertFails(updateDoc(doc(d, 'households/h1/events/cena'), { ownerId: 'bea' }))
+    await assertSucceeds(updateDoc(doc(db('ana'), 'households/h1/events/cena'), { scope: 'personal', who: [] }))
+    await assertSucceeds(deleteDoc(doc(db('ana'), 'households/h1/events/cena')))
+  })
+
+  it('las consultas de la app funcionan', async () => {
+    const col = collection(db('bea'), 'households/h1/events')
+    await assertSucceeds(getDocs(query(col, where('scope', '==', 'household'))))
+    await assertSucceeds(getDocs(query(col, where('scope', '==', 'personal'), where('ownerId', '==', 'bea'))))
+    await assertFails(getDocs(col))
+  })
+})
+
+describe('menú semanal', () => {
+  it('solo los miembros lo ven', async () => {
+    await assertSucceeds(getDoc(doc(db('bea'), 'households/h1/meals/2026-12-16_lunch')))
+    await assertFails(getDoc(doc(db('carla'), 'households/h1/meals/2026-12-16_lunch')))
+  })
+
+  it('cualquier miembro decide, cambia y quita platos', async () => {
+    const d = db('bea')
+    await assertSucceeds(setDoc(doc(d, 'households/h1/meals/2026-12-17_dinner'), meal('bea', { date: '2026-12-17', slot: 'dinner', cook: 'ana' })))
+    await assertSucceeds(setDoc(doc(d, 'households/h1/meals/2026-12-16_lunch'), meal('bea', { dish: 'Garbanzos' })))
+    await assertSucceeds(deleteDoc(doc(d, 'households/h1/meals/2026-12-16_lunch')))
+    await assertFails(setDoc(doc(db('carla'), 'households/h1/meals/2026-12-18_lunch'), meal('carla', { date: '2026-12-18' })))
+  })
+
+  it('el id tiene que ser día_momento y los datos tienen sentido', async () => {
+    const d = db('bea')
+    await assertFails(setDoc(doc(d, 'households/h1/meals/otro'), meal('bea')))
+    await assertFails(setDoc(doc(d, 'households/h1/meals/2026-12-16_breakfast'), meal('bea', { slot: 'breakfast' })))
+    await assertFails(setDoc(doc(d, 'households/h1/meals/2026-12-19_lunch'), meal('bea', { date: '2026-12-19', dish: '' })))
+    await assertFails(setDoc(doc(d, 'households/h1/meals/2026-12-19_lunch'), meal('bea', { date: '2026-12-19', cook: 'carla' })))
+    await assertFails(setDoc(doc(d, 'households/h1/meals/2026-12-19_lunch'), meal('ana', { date: '2026-12-19' })))
+  })
+
+  it('la consulta por semana funciona', async () => {
+    const col = collection(db('bea'), 'households/h1/meals')
+    await assertSucceeds(getDocs(query(col, where('date', '>=', '2026-12-14'), where('date', '<=', '2026-12-20'))))
   })
 })

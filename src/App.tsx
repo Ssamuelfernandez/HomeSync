@@ -3,11 +3,13 @@ import { ToastProvider } from './components/Toast'
 import { Splash } from './components/ui'
 import { useHousehold, useSession } from './state/app'
 import { AppLayout } from './screens/AppLayout'
+import { CalendarScreen } from './screens/CalendarScreen'
 import { ComingSoon } from './screens/ComingSoon'
 import { HouseholdScreen } from './screens/HouseholdScreen'
 import { InviteScreen } from './screens/InviteScreen'
 import { ListDetail } from './screens/ListDetail'
 import { ListsScreen } from './screens/ListsScreen'
+import { MenuScreen } from './screens/MenuScreen'
 import { Onboarding } from './screens/Onboarding'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { TasksScreen } from './screens/TasksScreen'
@@ -37,7 +39,8 @@ const router = createBrowserRouter([
           { path: 'hogar', element: <HouseholdScreen /> },
           { path: 'hogar/perfil', element: <ProfileScreen /> },
           { path: 'tareas', element: <TasksScreen /> },
-          { path: 'calendario', element: <ComingSoon title="Calendario" text="El calendario compartido, sincronizado con Google Calendar." /> },
+          { path: 'calendario', element: <CalendarScreen /> },
+          { path: 'calendario/menu', element: <MenuScreen /> },
           { path: 'listas', element: <ListsScreen /> },
           { path: 'listas/:listId', element: <ListDetail /> },
           { path: '*', element: <ComingSoon title="Ups" text="Esta página no existe." /> },

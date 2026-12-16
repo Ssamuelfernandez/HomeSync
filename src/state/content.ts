@@ -1,6 +1,6 @@
 /** Hooks para leer tareas y listas en tiempo real. */
 import { useEffect, useState } from 'react'
-import type { ListItem, ShoppingList, Task } from '../data/types'
+import type { CalendarEvent, ListItem, Meal, ShoppingList, Task } from '../data/types'
 import { useActiveHousehold, useBackend } from './app'
 
 /** Guarda a qué clave pertenecen los datos, para no mostrar los de otra lista u hogar mientras carga. */
@@ -32,4 +32,18 @@ export function useListItems(listId: string | null): ListItem[] | undefined {
   const { lists } = useBackend()
   const { household } = useActiveHousehold()
   return useWatched(listId ? `${household.id}/${listId}` : null, (set) => lists.watchItems(household.id, listId!, set))
+}
+
+/** Eventos del hogar y mis personales. undefined mientras carga. */
+export function useEvents(): CalendarEvent[] | undefined {
+  const { events } = useBackend()
+  const { household, me } = useActiveHousehold()
+  return useWatched(`${household.id}/${me.uid}`, (set) => events.watchEvents(household.id, me.uid, set))
+}
+
+/** Comidas del menú entre dos días `yyyy-mm-dd`. undefined mientras carga. */
+export function useMeals(from: string, to: string): Meal[] | undefined {
+  const { meals } = useBackend()
+  const { household } = useActiveHousehold()
+  return useWatched(`${household.id}/${from}/${to}`, (set) => meals.watchMeals(household.id, from, to, set))
 }

@@ -13,21 +13,33 @@ export async function loadBackend(): Promise<DataBackend> {
       households: new demo.DemoHouseholdRepository(),
       lists: new demo.DemoListRepository(),
       tasks: new demo.DemoTaskRepository(),
+      events: new demo.DemoEventRepository(),
+      meals: new demo.DemoMealRepository(),
     }
   }
-  const [{ FirebaseAuthService }, { FirestoreHouseholdRepository }, { FirestoreListRepository }, { FirestoreTaskRepository }] =
-    await Promise.all([
-      import('./firebase/auth'),
-      import('./firebase/households'),
-      import('./firebase/lists'),
-      import('./firebase/tasks'),
-    ])
+  const [
+    { FirebaseAuthService },
+    { FirestoreHouseholdRepository },
+    { FirestoreListRepository },
+    { FirestoreTaskRepository },
+    { FirestoreEventRepository },
+    { FirestoreMealRepository },
+  ] = await Promise.all([
+    import('./firebase/auth'),
+    import('./firebase/households'),
+    import('./firebase/lists'),
+    import('./firebase/tasks'),
+    import('./firebase/events'),
+    import('./firebase/meals'),
+  ])
   return {
     kind: 'firebase',
     auth: new FirebaseAuthService(),
     households: new FirestoreHouseholdRepository(),
     lists: new FirestoreListRepository(),
     tasks: new FirestoreTaskRepository(),
+    events: new FirestoreEventRepository(),
+    meals: new FirestoreMealRepository(),
   }
 }
 

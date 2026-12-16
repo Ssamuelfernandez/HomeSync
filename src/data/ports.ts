@@ -4,6 +4,11 @@
  */
 import type {
   AppUser,
+  CalendarEvent,
+  EventInput,
+  Meal,
+  MealInput,
+  MealSlot,
   Household,
   Invite,
   ListInput,
@@ -72,10 +77,29 @@ export interface TaskRepository {
   deleteTask(householdId: string, taskId: string): Promise<void>
 }
 
+/** Eventos del calendario. `watchEvents` devuelve los del hogar y mis personales. */
+export interface EventRepository {
+  watchEvents(householdId: string, uid: string, cb: (events: CalendarEvent[]) => void): Unsubscribe
+  createEvent(householdId: string, uid: string, input: EventInput): Promise<string>
+  updateEvent(householdId: string, eventId: string, patch: Partial<EventInput>): Promise<void>
+  deleteEvent(householdId: string, eventId: string): Promise<void>
+}
+
+/** Menú semanal: una comida por día y momento. Siempre del hogar. */
+export interface MealRepository {
+  /** Comidas entre dos días `yyyy-mm-dd`, ambos incluidos. */
+  watchMeals(householdId: string, from: string, to: string, cb: (meals: Meal[]) => void): Unsubscribe
+  /** Crea o sustituye la comida de ese día y momento. */
+  setMeal(householdId: string, uid: string, input: MealInput): Promise<void>
+  deleteMeal(householdId: string, date: string, slot: MealSlot): Promise<void>
+}
+
 export interface DataBackend {
   kind: 'firebase' | 'demo'
   auth: AuthService
   households: HouseholdRepository
   lists: ListRepository
   tasks: TaskRepository
+  events: EventRepository
+  meals: MealRepository
 }
