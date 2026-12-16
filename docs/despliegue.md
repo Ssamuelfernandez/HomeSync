@@ -31,10 +31,57 @@ Abre http://localhost:5173: verás la app en **modo demo** (datos de prueba, sol
 
 ## 3. Crea tu proyecto de Firebase
 
-1. Entra en la [consola de Firebase](https://console.firebase.google.com) y pulsa **Crear un proyecto**. Ponle un nombre (por ejemplo `homesync-casa-ana`). Google Analytics no hace falta.
-2. En la página del proyecto pulsa el icono **`</>`** (app web). Ponle un nombre y marca **Configurar también Firebase Hosting**. Copia los valores de `firebaseConfig` que te muestra (los vuelves a ver en *Configuración del proyecto → Tus apps*).
-3. **Login con Google**: *Compilación → Authentication → Comenzar → Método de acceso → Google → Habilitar*. Elige tu correo de asistencia y guarda.
-4. **Base de datos**: *Compilación → Firestore Database → Crear base de datos*. Edición estándar, ubicación cercana (por ejemplo `europe-southwest1`, Madrid) y **modo de producción**.
+Todo este paso se hace en la web de Firebase, no en el código. La consola de Firebase cambia de aspecto de vez en cuando, así que algún texto puede ser un poco distinto, pero los pasos son estos.
+
+### 3.1 Crea el proyecto
+
+1. Entra en la [consola de Firebase](https://console.firebase.google.com) con tu cuenta de Google.
+2. Pulsa **Crear un proyecto** (o **Empezar con un proyecto de Firebase**).
+3. Ponle un nombre, por ejemplo `homesync-casa-ana`. Firebase le añade unas letras al final para hacerlo único (por ejemplo `homesync-casa-ana-d81fd`): ese es el **id del proyecto**, lo verás más adelante.
+4. Acepta las condiciones y pulsa **Continuar**. Si te ofrece Gemini o **Google Analytics**, desactívalos: no hacen falta.
+5. Pulsa **Crear proyecto**, espera un momento y pulsa **Continuar**. Llegas a la portada del proyecto.
+
+### 3.2 Registra la app web y copia su configuración
+
+Firebase necesita saber que vas a usar el proyecto desde una web. Al registrarla te da seis valores (la "configuración") que la app necesita para conectarse a tu proyecto.
+
+1. **Busca el botón de app web.** En la portada del proyecto (*Descripción general del proyecto*, arriba a la izquierda) hay un texto tipo *"Añade Firebase a tu app para empezar"* con unos iconos redondos: iOS, Android, **`</>`** y otros. El de **`</>`** es el de **web**. Púlsalo.
+   - ¿No lo ves? Pulsa el **engranaje ⚙** que hay junto a *Descripción general del proyecto* → **Configuración del proyecto**. Baja hasta la sección **Tus apps** y pulsa el icono **`</>`** (o **Añadir app** → **`</>`**).
+2. **Registrar app.** Escribe un apodo, por ejemplo `HomeSync`. Marca la casilla **Configurar también Firebase Hosting para esta app** y deja el sitio que te propone. Pulsa **Registrar app**.
+3. **Agrega el SDK de Firebase.** Ahora verás un bloque de código bastante largo. **No tienes que hacer nada de lo que dice** (ni `npm install firebase` ni copiar el código): la app ya lo trae hecho. Lo único que te interesa son las líneas de dentro de `const firebaseConfig = { ... }`, que se parecen a esto:
+
+   ```js
+   const firebaseConfig = {
+     apiKey: "AIzaSy...",
+     authDomain: "homesync-casa-ana-d81fd.firebaseapp.com",
+     projectId: "homesync-casa-ana-d81fd",
+     storageBucket: "homesync-casa-ana-d81fd.firebasestorage.app",
+     messagingSenderId: "123456789012",
+     appId: "1:123456789012:web:abc123..."
+   };
+   ```
+
+   Esos seis valores (lo que va entre comillas) son los que pegarás en el paso 4. Puedes hacerlo ya: deja esta pestaña abierta, sigue el paso 4 y vuelve aquí. O cópialos a una nota temporal.
+4. Pulsa **Siguiente**. El asistente tiene dos pantallas más, y **ninguna hace falta hacerla ahora**:
+   - **Instala Firebase CLI** (`npm install -g firebase-tools`): no lo necesitas. La herramienta `firebase` ya viene dentro de HomeSync y se instala sola con el `npm install` del paso 2; por eso en esta guía se usa como `npx firebase`. Si aun así la instalas, no pasa nada. Pulsa **Siguiente**.
+   - **Realiza la implementación en Firebase Hosting** (`firebase login`, `firebase init`, `firebase deploy`): **no ejecutes nada de esto**, y sobre todo no `firebase init`, que te haría preguntas y podría sobrescribir archivos de configuración que HomeSync ya trae. La publicación la harás en el paso 5, cuando la app ya tenga tu configuración. Pulsa **Ir a la consola**.
+
+> **¿Has cerrado la pantalla sin copiar los valores?** No pasa nada: engranaje ⚙ → **Configuración del proyecto** → baja a **Tus apps** → elige tu app web → en *Configuración y configuración del SDK* marca **Config**. Ahí tienes otra vez el bloque `firebaseConfig`.
+>
+> **¿Es peligroso que alguien los vea?** No. Estos valores no son secretos: acaban dentro de la web publicada y cualquiera puede verlos. Lo que protege tus datos son las reglas de Firestore que subes en el paso 5.
+
+### 3.3 Activa el login con Google
+
+1. En el menú de la izquierda: **Compilación** (en inglés, **Build**) → **Authentication** → **Comenzar**.
+2. Pestaña **Método de acceso** → elige **Google** → activa el interruptor **Habilitar**.
+3. En *Correo electrónico de asistencia del proyecto* elige tu correo y pulsa **Guardar**.
+
+### 3.4 Crea la base de datos
+
+1. En el menú de la izquierda: **Compilación** → **Firestore Database** → **Crear base de datos**.
+2. Si te pregunta la edición, elige **Edición estándar**.
+3. Ubicación: una cercana, por ejemplo `europe-southwest1` (Madrid). No se puede cambiar después.
+4. Elige **Iniciar en modo de producción** y pulsa **Crear**. Que no te asuste: en este modo nadie puede leer nada hasta que subas las reglas de HomeSync en el paso 5.
 
 ## 4. Pon tu configuración en `.env.local`
 
@@ -42,7 +89,7 @@ Abre http://localhost:5173: verás la app en **modo demo** (datos de prueba, sol
 cp .env.example .env.local
 ```
 
-Abre `.env.local` y pega cada valor de `firebaseConfig` en su línea:
+Abre `.env.local` con cualquier editor de texto (VS Code, el Bloc de notas...) y pega cada valor del bloque `firebaseConfig` del paso 3.2 en su línea, **sin comillas** y sin espacios alrededor del `=`. Por ejemplo, si en Firebase pone `projectId: "homesync-casa-ana-d81fd"`, en `.env.local` escribes `VITE_FIREBASE_PROJECT_ID=homesync-casa-ana-d81fd`.
 
 | En `firebaseConfig` | En `.env.local` |
 | --- | --- |
