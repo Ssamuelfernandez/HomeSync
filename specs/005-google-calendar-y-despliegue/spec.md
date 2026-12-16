@@ -26,7 +26,7 @@ Así me llegan los avisos de Google en el móvil, ya que HomeSync no tiene notif
 ### 3. Montar mi propio HomeSync (P1)
 **Se acepta si**:
 1. Hay una guía paso a paso en español: fork, Firebase, `.env`, desplegar.
-2. Explica cómo traer las novedades del repo de Samuel (Sync fork).
+2. Explica cómo traer las novedades del repositorio original (Sync fork).
 3. Hay una GitHub Action opcional que despliega sola al cambiar `main`, con las credenciales de cada uno. Si no está configurada, no hace nada.
 
 ## Requisitos clave

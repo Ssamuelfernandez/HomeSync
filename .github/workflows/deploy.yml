@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   deploy:
-    # Sin configurar (por ejemplo, el repo original de Samuel o un fork recién hecho), se salta.
+    # Sin configurar (por ejemplo, el repositorio original o un fork recién hecho), se salta.
     if: ${{ vars.FIREBASE_PROJECT_ID != '' }}
     runs-on: ubuntu-latest
     steps:

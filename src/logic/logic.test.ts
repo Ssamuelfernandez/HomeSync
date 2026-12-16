@@ -13,7 +13,7 @@ const member = (uid: string, role: Member['role'], name = uid): Member => ({
 describe('miembros', () => {
   it('saca iniciales', () => {
     expect(initialsOf('Ana López García')).toBe('AG')
-    expect(initialsOf('samuel')).toBe('S')
+    expect(initialsOf('alex')).toBe('A')
     expect(initialsOf('  ')).toBe('?')
   })
 

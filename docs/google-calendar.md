@@ -11,11 +11,11 @@ Todo funciona desde el navegador, en el plan gratuito de Firebase, sin Cloud Fun
 
 1. **Activa la API.** Abre la [Biblioteca de APIs de Google Cloud](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com), elige arriba tu proyecto de Firebase (mismo nombre) y pulsa **Habilitar** en *Google Calendar API*.
 2. **Revisa la pantalla de consentimiento.** En [Google Auth Platform](https://console.cloud.google.com/auth/overview) (antes "Pantalla de consentimiento de OAuth"), Firebase ya la creó al activar el login con Google. Mira la sección **Público** (*Audience*):
-   - Si está **En producción**: no hay que hacer nada más. Como la app no está verificada por Google, la primera vez cada persona verá *"Google no ha verificado esta aplicación"*. Es normal en una app casera: pulsa **Configuración avanzada → Ir a … (no seguro)**. Hay un límite de 100 personas, de sobra para una casa.
+   - Si está **En producción**: no hay que hacer nada más. Como la app no está verificada por Google, la primera vez cada persona verá *"Google no ha verificado esta aplicación"*. Es lo esperado en una app de uso privado que no ha pasado la verificación de Google: pulsa **Configuración avanzada → Ir a … (no seguro)**. Google limita estas apps a 100 usuarios, más que suficiente para un hogar.
    - Si está **En prueba** (*Testing*): añade el correo de cada persona del hogar en **Usuarios de prueba**. Si no, Google les dará un error al conectar.
 3. **Enciéndelo en la app**: pon `VITE_GOOGLE_CALENDAR=true` en `.env.local` (y en la variable de GitHub, si usas el despliegue automático) y vuelve a desplegar con `npm run deploy`.
 
-En el modo demo el botón siempre aparece, con un Google Calendar de mentira, para ver cómo es.
+En el modo demo el botón siempre aparece, con un Google Calendar simulado, para ver cómo funciona.
 
 ## Usarlo
 
@@ -25,7 +25,7 @@ En el modo demo el botón siempre aparece, con un Google Calendar de mentira, pa
 
 Un consejo para familias: crea en Google Calendar un calendario "Casa", compártelo con todos y que cada uno lo elija como destino. Todos lo ven igual y nadie se duplica.
 
-## Límites (para saber qué esperar)
+## Limitaciones conocidas
 
 - **El permiso dura una hora.** Sin un servidor, Google no deja renovarlo en segundo plano. Cuando caduca, la hoja de Google muestra **Renovar** y el botón del Calendario lleva un punto rojo si tienes la copia activada. Es un toque, sin volver a elegir cuenta.
 - **La copia se hace con la app abierta.** Si Lucía añade un plan y nadie que copia abre HomeSync, llegará a Google la próxima vez que alguien lo abra con el permiso vigente.
