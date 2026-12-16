@@ -1,0 +1,35 @@
+# Changelog
+
+Todos los cambios relevantes de HomeSync se anotan en este archivo, de la versión más reciente a la más antigua.
+
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen [Versionado Semántico](https://semver.org/lang/es/). Mientras la versión empiece por `0.`, el proyecto está en desarrollo activo y cualquier versión puede cambiar funciones o pantallas.
+
+Cada versión indica, en **Al actualizar**, si hace falta algún paso además del habitual (*Sync fork* y desplegar app y reglas, ver el [README](README.md#actualizar-a-una-versión-nueva)).
+
+## Sin publicar
+
+### Cambiado
+
+- Documentación revisada: README con capturas de pantalla y estructura nueva, guía de instalación y de Google Calendar con un tono neutro, y este CHANGELOG.
+- El usuario del modo demo tiene un nombre genérico.
+
+## 0.1.0 - 2026-12-16
+
+Primera versión utilizable.
+
+### Añadido
+
+- **Base del hogar.** Login con Google, creación del hogar, invitaciones por enlace que caducan en 7 días, perfiles con avatar y color, roles de admin y miembro, y selector Hogar · Mío.
+- **Hoy.** Resumen del día con planes, tareas, comida y notas fijadas.
+- **Tareas.** Responsable opcional, fecha o "sin prisa", repetición y turnos rotativos.
+- **Listas de la compra.** Varias listas, una por tienda, con elementos que se tachan en tiempo real.
+- **Calendario.** Eventos del hogar o personales, con vista de semana y de mes, colores por persona y repetición semanal, mensual o anual.
+- **Menú semanal.** Comida y cena de cada día; los ingredientes se pasan a una lista de la compra.
+- **Notas rápidas.** Tablero con colores, búsqueda y notas fijadas.
+- **Google Calendar (opcional).** Ver los eventos de Google en HomeSync y copiar los planes del hogar a un calendario de Google.
+- **Instalación por hogar.** Guía paso a paso y GitHub Action opcional que despliega al sincronizar el fork.
+- **Modo demo.** Sin configuración de Firebase, la app funciona con datos guardados en el navegador.
+
+### Al actualizar
+
+Es la primera versión: sigue la [guía de instalación](docs/despliegue.md).
