@@ -1,0 +1,200 @@
+/**
+ * Backend de demostración: guarda todo en localStorage de este navegador.
+ * Sirve para probar la interfaz sin Firebase. No se comparte entre dispositivos.
+ */
+import { inviteExpiry } from '../../logic/invites'
+import { newMember, nextFreeColor } from '../../logic/members'
+import type { AuthService, HouseholdRepository } from '../ports'
+import type { AppUser, Household, Invite, Member, ProfilePatch, Role } from '../types'
+
+const KEY = 'homesync-demo'
+
+export interface DemoState {
+  session: AppUser | null
+  users: Record<string, { householdId: string | null }>
+  households: Record<string, Household>
+  members: Record<string, Record<string, Member>>
+  invites: Record<string, Record<string, Invite>>
+}
+
+const empty = (): DemoState => ({ session: null, users: {}, households: {}, members: {}, invites: {} })
+
+const DATE_KEYS = new Set(['createdAt', 'joinedAt', 'expiresAt'])
+
+function load(): DemoState {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return empty()
+    return { ...empty(), ...JSON.parse(raw, (k, v) => (DATE_KEYS.has(k) && typeof v === 'string' ? new Date(v) : v)) }
+  } catch {
+    return empty()
+  }
+}
+
+let state = load()
+const listeners = new Set<() => void>()
+
+function commit(mutate: (s: DemoState) => void) {
+  const next = structuredClone(state)
+  mutate(next)
+  state = next
+  localStorage.setItem(KEY, JSON.stringify(state))
+  listeners.forEach((l) => l())
+}
+
+// Cambios desde otra pestaña.
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return
+  state = load()
+  listeners.forEach((l) => l())
+})
+
+function watch<T>(select: (s: DemoState) => T, cb: (v: T) => void) {
+  let last = ''
+  const run = () => {
+    const v = select(state)
+    const json = JSON.stringify(v)
+    if (json === last) return
+    last = json
+    cb(v)
+  }
+  listeners.add(run)
+  queueMicrotask(run)
+  return () => {
+    listeners.delete(run)
+  }
+}
+
+const id = () => Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8)
+const delay = () => new Promise((r) => setTimeout(r, 150))
+
+export class DemoAuthService implements AuthService {
+  onUserChanged(cb: (u: AppUser | null) => void) {
+    return watch((s) => s.session, cb)
+  }
+
+  async signInWithGoogle() {
+    await delay()
+    const user: AppUser = { uid: 'demo-yo', displayName: 'Samuel Fernández', email: 'demo@homesync.local', photoURL: null }
+    commit((s) => {
+      s.session = user
+      s.users[user.uid] ??= { householdId: null }
+    })
+  }
+
+  async signOut() {
+    commit((s) => {
+      s.session = null
+    })
+  }
+}
+
+export class DemoHouseholdRepository implements HouseholdRepository {
+  watchUserHousehold(uid: string, cb: (h: string | null) => void) {
+    return watch((s) => s.users[uid]?.householdId ?? null, cb)
+  }
+
+  watchHousehold(hid: string, cb: (h: Household | null) => void) {
+    return watch((s) => (s.members[hid]?.[s.session?.uid ?? ''] ? (s.households[hid] ?? null) : null), cb)
+  }
+
+  watchMembers(hid: string, cb: (m: Member[]) => void) {
+    return watch((s) => Object.values(s.members[hid] ?? {}), cb)
+  }
+
+  watchInvites(hid: string, cb: (i: Invite[]) => void) {
+    return watch(
+      (s) =>
+        Object.values(s.invites[hid] ?? {})
+          .filter((i) => !i.revoked)
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+      cb,
+    )
+  }
+
+  async createHousehold(user: AppUser, name: string) {
+    await delay()
+    const hid = id()
+    commit((s) => {
+      s.households[hid] = { id: hid, name: name.trim(), createdBy: user.uid, createdAt: new Date() }
+      s.members[hid] = { [user.uid]: newMember(user, 'admin', []) }
+      s.users[user.uid] = { householdId: hid }
+    })
+    return hid
+  }
+
+  async renameHousehold(hid: string, name: string) {
+    commit((s) => {
+      s.households[hid].name = name.trim()
+    })
+  }
+
+  async createInvite(hid: string, createdBy: string) {
+    await delay()
+    const invite: Invite = {
+      id: id(),
+      householdId: hid,
+      householdName: state.households[hid]?.name ?? 'Hogar',
+      createdBy,
+      createdAt: new Date(),
+      expiresAt: inviteExpiry(),
+      revoked: false,
+    }
+    commit((s) => {
+      s.invites[hid] = { ...s.invites[hid], [invite.id]: invite }
+    })
+    return invite
+  }
+
+  async revokeInvite(hid: string, inviteId: string) {
+    commit((s) => {
+      const inv = s.invites[hid]?.[inviteId]
+      if (inv) inv.revoked = true
+    })
+  }
+
+  async getInvite(hid: string, inviteId: string) {
+    await delay()
+    return state.invites[hid]?.[inviteId] ?? null
+  }
+
+  async joinWithInvite(user: AppUser, invite: Invite) {
+    await delay()
+    commit((s) => {
+      const members = (s.members[invite.householdId] ??= {})
+      members[user.uid] ??= { ...newMember(user, 'member', []), color: nextFreeColor(Object.values(members)) }
+      s.users[user.uid] = { householdId: invite.householdId }
+    })
+  }
+
+  async updateProfile(hid: string, uid: string, patch: ProfilePatch) {
+    commit((s) => {
+      Object.assign(s.members[hid][uid], patch)
+    })
+  }
+
+  async setRole(hid: string, uid: string, role: Role) {
+    commit((s) => {
+      s.members[hid][uid].role = role
+    })
+  }
+
+  async removeMember(hid: string, uid: string) {
+    commit((s) => {
+      delete s.members[hid][uid]
+    })
+  }
+
+  async leaveHousehold(hid: string, uid: string) {
+    commit((s) => {
+      delete s.members[hid][uid]
+      s.users[uid] = { householdId: null }
+    })
+  }
+
+  async clearUserHousehold(uid: string) {
+    commit((s) => {
+      s.users[uid] = { householdId: null }
+    })
+  }
+}
