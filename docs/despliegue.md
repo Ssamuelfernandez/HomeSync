@@ -170,6 +170,7 @@ Esa **Hosting URL** es la dirección de tu HomeSync. Guárdala.
 - **`Permission denied` o `403`**: has iniciado sesión con otra cuenta de Google. Ejecuta `npx firebase logout`, luego `npx firebase login` y elige la cuenta buena.
 - **La web abre en "modo demo"** o con datos de prueba: el `.env.local` estaba vacío o mal al compilar. Revísalo (paso 4) y vuelve a ejecutar `npm run deploy`.
 - **Al entrar con Google sale un error de dominio no autorizado**: la dirección `.web.app` se autoriza sola, pero si usas otra, añádela en la consola de Firebase en *Authentication → Configuración → Dominios autorizados*.
+- **En iPhone, al entrar con Google sale "Unable to process request due to missing initial state"** o `redirect_uri_mismatch`: la app usa su propia dirección `.web.app` para el login (Safari bloquea el login si va por otro dominio). Para que Google lo acepte, una sola vez: abre [Google Cloud → Credenciales](https://console.cloud.google.com/apis/credentials) con tu proyecto, entra en el cliente *Web client (auto created by Google Service)* y en *URIs de redireccionamiento autorizados* añade `https://<tu-proyecto>.web.app/__/auth/handler`. Guarda y espera unos minutos.
 - **Cambias algo en `.env.local`** (por ejemplo para activar Google Calendar): vuelve a ejecutar `npm run deploy`. Las reglas (5.4) solo hay que subirlas de nuevo cuando haya una versión nueva de HomeSync (paso 7).
 
 ## 6. (Opcional) Google Calendar
