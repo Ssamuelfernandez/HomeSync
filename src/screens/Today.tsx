@@ -6,6 +6,7 @@ import { Chip } from '../components/Checkbox'
 import { DayStrip } from '../components/DayStrip'
 import { EventEditor } from '../components/EventEditor'
 import { EventRow } from '../components/EventRow'
+import { GoogleEventRow } from '../components/GoogleEventRow'
 import { Fab } from '../components/Fab'
 import { MealEditor } from '../components/MealEditor'
 import { MealRow } from '../components/MealRow'
@@ -20,6 +21,7 @@ import { Button, Card, EmptyState, inputClass, SectionTitle } from '../component
 import type { CalendarEvent, MealSlot, Note, Task } from '../data/types'
 import { addDays, greeting, isSameDay, longDate, monthYear, weekOf } from '../logic/dates'
 import { dayIndicators, eventsForDay, eventsInScope } from '../logic/events'
+import { googleEventsForDay, mergePlans, withGoogleDots } from '../logic/googleSync'
 import { decideAdd, listsInScope } from '../logic/lists'
 import { mealId, SLOTS } from '../logic/meals'
 import { notesInScope, sortNotes } from '../logic/notes'
@@ -27,6 +29,7 @@ import { dayKey, dueLabel, tasksForDay, tasksInScope } from '../logic/tasks'
 import { useActiveHousehold, useBackend, useScope } from '../state/app'
 import { useEvents, useLists, useNotes, useTasks } from '../state/content'
 import { useEventActions } from '../state/eventActions'
+import { useGoogleCalendar, useGoogleEvents } from '../state/google'
 import { useMenuWindow } from '../state/menu'
 import { useNoteActions } from '../state/noteActions'
 import { useTaskActions } from '../state/taskActions'
@@ -61,8 +64,14 @@ export function Today() {
   const rows = useMemo(() => tasksForDay(tasks, selectedKey, today), [tasks, selectedKey, today])
   const events = useMemo(() => eventsInScope(allEvents ?? [], scope, me.uid, showToggle), [allEvents, scope, me.uid, showToggle])
   const week = weekOf(selected)
-  const indicators = useMemo(() => dayIndicators(tasks, events, weekOf(selected), today, members), [tasks, events, selected, today, members])
+  const { calendars: googleCalendars } = useGoogleCalendar()
+  const googleEvents = useGoogleEvents(dayKey(week[0]), dayKey(week[6]))
+  const indicators = useMemo(
+    () => withGoogleDots(dayIndicators(tasks, events, weekOf(selected), today, members), googleEvents, weekOf(selected)),
+    [tasks, events, selected, today, members, googleEvents],
+  )
   const dayEvents = eventsForDay(events, selectedKey)
+  const dayGoogle = googleEventsForDay(googleEvents, selectedKey)
   const { byId: mealsById, history } = useMenuWindow(dayKey(week[0]), dayKey(week[6]))
   const someday = tasks.filter((t) => !t.done && !t.due).length
   const lists = listsInScope(allLists ?? [], scope, me.uid, showToggle)
@@ -116,11 +125,15 @@ export function Today() {
       >
         Planes
       </SectionTitle>
-      {dayEvents.length > 0 ? (
+      {dayEvents.length + dayGoogle.length > 0 ? (
         <Card className="divide-y divide-line p-0">
-          {dayEvents.map((e) => (
-            <EventRow key={e.id} event={e} members={members} me={me.uid} onOpen={() => setEditingEvent(e)} />
-          ))}
+          {mergePlans(dayEvents, dayGoogle).map((p) =>
+            p.kind === 'homesync' ? (
+              <EventRow key={p.event.id} event={p.event} members={members} me={me.uid} onOpen={() => setEditingEvent(p.event)} />
+            ) : (
+              <GoogleEventRow key={p.event.id} event={p.event} calendars={googleCalendars ?? []} />
+            ),
+          )}
         </Card>
       ) : (
         <button className="block w-full text-left" onClick={() => setAdding('event')}>

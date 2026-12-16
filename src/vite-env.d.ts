@@ -9,4 +9,5 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_APP_ID?: string
   readonly VITE_DEMO?: string
   readonly VITE_FIREBASE_EMULATORS?: string
+  readonly VITE_GOOGLE_CALENDAR?: string
 }

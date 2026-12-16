@@ -4,7 +4,9 @@ App web para organizar el hogar: tareas, calendario, listas de la compra, menú 
 
 Cada hogar usa su propio proyecto de Firebase (gratis para un uso normal). No hace falta servidor ni Docker.
 
-> Estado: **fase 4**. Login con Google, hogares con invitación por enlace, perfiles y roles, selector Hogar · Mío, pantalla "Hoy", listas de la compra por tienda, tareas con responsable, repetición y turnos opcionales, calendario compartido (eventos con colores por persona, vista de semana y de mes), menú semanal que pasa los ingredientes a una lista y **notas rápidas** (tablero con notas fijadas, también en Hoy). La sincronización con Google Calendar llega en la siguiente fase. No hay notificaciones push, a propósito: todo funciona en el plan gratuito de Firebase.
+**¿Quieres montarlo en tu casa?** Sigue la guía paso a paso: [docs/despliegue.md](docs/despliegue.md) (fork, Firebase, despliegue y cómo mantenerlo al día con *Sync fork* y despliegue automático).
+
+> Estado: **fase 5**. Login con Google, hogares con invitación por enlace, perfiles y roles, selector Hogar · Mío, pantalla "Hoy", listas de la compra por tienda, tareas con responsable, repetición y turnos opcionales, calendario compartido (eventos con colores por persona, vista de semana y de mes), menú semanal que pasa los ingredientes a una lista, notas rápidas (tablero con notas fijadas, también en Hoy) y **Google Calendar opcional** (ver tus eventos de Google y copiar los planes de casa a Google). No hay notificaciones push, a propósito: todo funciona en el plan gratuito de Firebase.
 
 ## Probarlo en 1 minuto (modo demo, sin Firebase)
 
@@ -65,16 +67,20 @@ npx firebase deploy --only firestore:rules
 npm run deploy
 ```
 
+## Google Calendar (opcional)
+
+Activa la *Google Calendar API* en tu proyecto, pon `VITE_GOOGLE_CALENDAR=true` en `.env.local` y despliega. Cada persona lo conecta desde **Calendario → botón de Google**. Detalles y límites en [docs/google-calendar.md](docs/google-calendar.md).
+
 ## Para tu propio hogar (fork)
 
-Cada hogar hace un fork de este repositorio y sigue los pasos de arriba con su propia cuenta de Google. La configuración vive solo en `.env.local`, que nunca se sube a git, así que el código es el mismo para todos.
+Cada hogar hace un fork de este repositorio y sigue los pasos de arriba con su propia cuenta de Google. La configuración vive solo en `.env.local`, que nunca se sube a git, así que el código es el mismo para todos. La guía completa, con la GitHub Action que despliega sola al pulsar *Sync fork*, está en [docs/despliegue.md](docs/despliegue.md).
 
 ## Desarrollo
 
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo, accesible en tu red local |
-| `npm test` | Tests de la lógica (roles, invitaciones, fechas, tareas, listas, calendario, menú, notas) |
+| `npm test` | Tests de la lógica (roles, invitaciones, fechas, tareas, listas, calendario, menú, notas, Google Calendar) |
 | `npm run test:rules` | Tests de las reglas de Firestore contra el emulador (necesita Java 21+) |
 | `npm run emulators` | Emuladores locales de Auth y Firestore |
 | `npm run build` | Compila para producción en `dist/` |
@@ -89,14 +95,16 @@ Para desarrollar sin tocar tu proyecto real, arranca `npm run emulators` y usa e
 src/
   data/          Capa de datos: tipos, interfaces y dos implementaciones
     firebase/    Firebase (Auth + Firestore)
-    demo/        localStorage, para el modo demo
-  logic/         Reglas puras (roles, invitaciones, fechas, tareas, listas, calendario, notas) con tests
+    demo/        localStorage, para el modo demo (también un Google Calendar de mentira)
+  logic/         Reglas puras (roles, invitaciones, fechas, tareas, listas, calendario, notas, Google Calendar) con tests
   state/         Contextos de React: sesión, hogar, selector Hogar · Mío
   components/    Piezas de interfaz reutilizables
   screens/       Pantallas
 firestore.rules  Reglas de seguridad
 tests/           Tests de las reglas
 specs/           Specs de cada fase (Spec Kit)
+docs/            Guías: despliegue en tu casa y Google Calendar
+.github/         Despliegue automático opcional (GitHub Actions)
 .specify/        Constitución y plantillas de Spec Kit
 ```
 

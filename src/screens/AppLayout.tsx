@@ -2,6 +2,7 @@ import { CloudOff } from 'lucide-react'
 import { Outlet } from 'react-router'
 import { BottomNav } from '../components/BottomNav'
 import { useOnline } from '../state/app'
+import { GoogleCalendarProvider } from '../state/google'
 
 export function AppLayout() {
   const online = useOnline()
@@ -13,7 +14,9 @@ export function AppLayout() {
           Sin conexión. Ves lo último que se guardó.
         </div>
       )}
-      <Outlet />
+      <GoogleCalendarProvider>
+        <Outlet />
+      </GoogleCalendarProvider>
       <BottomNav />
     </div>
   )

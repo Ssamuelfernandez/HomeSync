@@ -168,3 +168,56 @@ export interface Note {
 }
 
 export type NoteInput = Pick<Note, 'text' | 'scope' | 'pinned' | 'color'>
+
+/* ---------- Google Calendar (opcional) ---------- */
+
+/** Un calendario de la cuenta de Google del usuario. */
+export interface GoogleCalendar {
+  id: string
+  name: string
+  /** Color del calendario en Google, en hex. */
+  color: string
+  primary: boolean
+  /** Si el usuario puede crear eventos en él (dueño o editor). */
+  writable: boolean
+}
+
+/** Un evento de Google para mostrar (solo lectura). Las repeticiones ya vienen desplegadas. */
+export interface GoogleEvent {
+  id: string
+  calendarId: string
+  title: string
+  /** Primer día `yyyy-mm-dd`. */
+  date: string
+  /** Último día `yyyy-mm-dd`, incluido (igual a `date` si es de un día). */
+  endDate: string
+  /** Hora `HH:MM` o null si es todo el día. */
+  start: string | null
+  end: string | null
+  color: string
+  /** Enlace para abrirlo en Google Calendar. */
+  link: string | null
+}
+
+/** Cuerpo de un evento tal como se envía a la API de Google Calendar. */
+export interface GoogleEventBody {
+  id: string
+  status: 'confirmed'
+  summary: string
+  description: string
+  start: { date: string } | { dateTime: string; timeZone: string }
+  end: { date: string } | { dateTime: string; timeZone: string }
+  recurrence?: string[]
+  extendedProperties: { private: Record<string, string> }
+}
+
+/** Un evento que HomeSync ya copió a Google: lo justo para saber si hay que cambiarlo o borrarlo. */
+export interface SyncedGoogleEvent {
+  id: string
+  /** Huella del contenido que se envió. */
+  hash: string
+  /** 'household' o el uid del dueño si era personal. */
+  owner: string
+}
+
+export type GoogleStatus = 'disconnected' | 'connecting' | 'connected' | 'expired'

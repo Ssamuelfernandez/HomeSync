@@ -6,6 +6,11 @@ import type {
   AppUser,
   CalendarEvent,
   EventInput,
+  GoogleCalendar,
+  GoogleEvent,
+  GoogleEventBody,
+  GoogleStatus,
+  SyncedGoogleEvent,
   Meal,
   MealInput,
   MealSlot,
@@ -104,6 +109,38 @@ export interface NoteRepository {
   deleteNote(householdId: string, noteId: string): Promise<void>
 }
 
+/**
+ * Google Calendar, opcional y por usuario. Habla directamente con la API de Google desde el navegador
+ * con un permiso que dura una hora: no hay servidor ni Cloud Functions.
+ */
+export interface GoogleCalendarService {
+  /** Estado de la conexión, en tiempo real. */
+  onStatusChanged(cb: (status: GoogleStatus) => void): Unsubscribe
+  /** Pide permiso a Google (abre una ventana). Debe llamarse al tocar un botón. */
+  connect(email: string): Promise<void>
+  disconnect(): Promise<void>
+  listCalendars(): Promise<GoogleCalendar[]>
+  /** Eventos entre dos días `yyyy-mm-dd` (incluidos) de los calendarios indicados, sin los copiados por HomeSync. */
+  listEvents(calendars: GoogleCalendar[], from: string, to: string): Promise<GoogleEvent[]>
+  /** Eventos que HomeSync copió a ese calendario desde este hogar. */
+  listSynced(calendarId: string, householdId: string): Promise<SyncedGoogleEvent[]>
+  /** Crea o actualiza un evento con su id fijo. */
+  putEvent(calendarId: string, body: GoogleEventBody, exists: boolean): Promise<void>
+  deleteEvent(calendarId: string, eventId: string): Promise<void>
+}
+
+/** Error de Google con un motivo que la interfaz sabe explicar. */
+export class GoogleCalendarError extends Error {
+  reason: 'expired' | 'api-disabled' | 'no-permission' | 'other'
+  /** Código HTTP, si lo hubo. */
+  status?: number
+  constructor(reason: GoogleCalendarError['reason'], message?: string, status?: number) {
+    super(message ?? reason)
+    this.reason = reason
+    this.status = status
+  }
+}
+
 export interface DataBackend {
   kind: 'firebase' | 'demo'
   auth: AuthService
@@ -113,4 +150,6 @@ export interface DataBackend {
   events: EventRepository
   meals: MealRepository
   notes: NoteRepository
+  /** null si Google Calendar no está activado en este despliegue. */
+  google: GoogleCalendarService | null
 }
