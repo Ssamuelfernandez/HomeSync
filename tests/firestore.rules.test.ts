@@ -57,9 +57,22 @@ async function seed() {
     await setDoc(doc(d, 'households/h1/events/cena'), event('ana', 'household'))
     await setDoc(doc(d, 'households/h1/events/dentista'), event('ana', 'personal'))
     await setDoc(doc(d, 'households/h1/meals/2026-12-16_lunch'), { ...meal('ana'), updatedAt: Timestamp.now() })
+    // Notas: una del hogar y una personal de Ana.
+    await setDoc(doc(d, 'households/h1/notes/wifi'), { ...note('ana', 'household'), createdAt: Timestamp.now(), updatedAt: Timestamp.now() })
+    await setDoc(doc(d, 'households/h1/notes/regalo'), { ...note('ana', 'personal'), createdAt: Timestamp.now(), updatedAt: Timestamp.now() })
   })
 }
 
+const note = (owner: string, scope: string, extra: Record<string, unknown> = {}) => ({
+  text: 'Wifi: pepino123',
+  scope,
+  ownerId: owner,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  pinned: false,
+  color: 'plain',
+  ...extra,
+})
 const list = (owner: string, scope: string) => ({ name: 'Mercadona', store: '', scope, ownerId: owner, createdAt: Timestamp.now() })
 const item = (by: string) => ({ text: 'Leche', checked: false, addedBy: by, checkedBy: null, createdAt: Timestamp.now() })
 const task = (owner: string, scope: string, extra: Record<string, unknown> = {}) => ({
@@ -406,5 +419,55 @@ describe('menú semanal', () => {
   it('la consulta por semana funciona', async () => {
     const col = collection(db('bea'), 'households/h1/meals')
     await assertSucceeds(getDocs(query(col, where('date', '>=', '2026-12-14'), where('date', '<=', '2026-12-20'))))
+  })
+})
+
+describe('notas rápidas', () => {
+  it('lo del hogar para los miembros, lo personal para su dueño', async () => {
+    await assertSucceeds(getDoc(doc(db('bea'), 'households/h1/notes/wifi')))
+    await assertFails(getDoc(doc(db('carla'), 'households/h1/notes/wifi')))
+    await assertSucceeds(getDoc(doc(db('ana'), 'households/h1/notes/regalo')))
+    await assertFails(getDoc(doc(db('bea'), 'households/h1/notes/regalo')))
+  })
+
+  it('crear del hogar o personal, fijada y con color', async () => {
+    const d = db('bea')
+    await assertSucceeds(setDoc(doc(d, 'households/h1/notes/n1'), note('bea', 'household', { pinned: true, color: 'sage' })))
+    await assertSucceeds(setDoc(doc(d, 'households/h1/notes/n2'), note('bea', 'personal')))
+  })
+
+  it('no a nombre de otro ni desde fuera', async () => {
+    await assertFails(setDoc(doc(db('bea'), 'households/h1/notes/n3'), note('ana', 'household')))
+    await assertFails(setDoc(doc(db('carla'), 'households/h1/notes/n4'), note('carla', 'household')))
+  })
+
+  it('datos raros se rechazan', async () => {
+    const d = db('bea')
+    await assertFails(setDoc(doc(d, 'households/h1/notes/x1'), note('bea', 'household', { text: '' })))
+    await assertFails(setDoc(doc(d, 'households/h1/notes/x2'), note('bea', 'household', { text: 'a'.repeat(501) })))
+    await assertFails(setDoc(doc(d, 'households/h1/notes/x3'), note('bea', 'household', { color: 'red' })))
+    await assertFails(setDoc(doc(d, 'households/h1/notes/x4'), note('bea', 'household', { pinned: 'sí' })))
+    await assertFails(setDoc(doc(d, 'households/h1/notes/x5'), note('bea', 'shared')))
+    await assertFails(setDoc(doc(d, 'households/h1/notes/x6'), note('bea', 'household', { title: 'extra' })))
+    await assertFails(setDoc(doc(d, 'households/h1/notes/x7'), note('bea', 'household', { updatedAt: Timestamp.fromMillis(0) })))
+  })
+
+  it('cualquier miembro edita, fija y borra lo del hogar; solo el dueño la hace personal', async () => {
+    const d = db('bea')
+    await assertSucceeds(updateDoc(doc(d, 'households/h1/notes/wifi'), { pinned: true, updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(doc(d, 'households/h1/notes/wifi'), { text: 'Wifi: nueva', color: 'butter', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(d, 'households/h1/notes/wifi'), { scope: 'personal', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(d, 'households/h1/notes/wifi'), { ownerId: 'bea', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(d, 'households/h1/notes/regalo'), { pinned: true, updatedAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(doc(db('ana'), 'households/h1/notes/wifi'), { scope: 'personal', updatedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(d, 'households/h1/notes/wifi')))
+    await assertSucceeds(deleteDoc(doc(db('ana'), 'households/h1/notes/wifi')))
+  })
+
+  it('las consultas de la app funcionan', async () => {
+    const col = collection(db('bea'), 'households/h1/notes')
+    await assertSucceeds(getDocs(query(col, where('scope', '==', 'household'))))
+    await assertSucceeds(getDocs(query(col, where('scope', '==', 'personal'), where('ownerId', '==', 'bea'))))
+    await assertFails(getDocs(col))
   })
 })

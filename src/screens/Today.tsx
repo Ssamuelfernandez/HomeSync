@@ -1,4 +1,4 @@
-import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Coffee, ShoppingBasket } from 'lucide-react'
+import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, Coffee, ShoppingBasket, StickyNote } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../components/Avatar'
@@ -9,22 +9,26 @@ import { EventRow } from '../components/EventRow'
 import { Fab } from '../components/Fab'
 import { MealEditor } from '../components/MealEditor'
 import { MealRow } from '../components/MealRow'
+import { NoteCard, NoteGrid } from '../components/NoteCard'
+import { NoteEditor } from '../components/NoteEditor'
 import { ScopeToggle } from '../components/ScopeToggle'
 import { Sheet, SheetAction } from '../components/Sheet'
 import { TaskEditor } from '../components/TaskEditor'
 import { TaskRow } from '../components/TaskRow'
 import { useToast } from '../components/Toast'
 import { Button, Card, EmptyState, inputClass, SectionTitle } from '../components/ui'
-import type { CalendarEvent, MealSlot, Task } from '../data/types'
+import type { CalendarEvent, MealSlot, Note, Task } from '../data/types'
 import { addDays, greeting, isSameDay, longDate, monthYear, weekOf } from '../logic/dates'
 import { dayIndicators, eventsForDay, eventsInScope } from '../logic/events'
 import { decideAdd, listsInScope } from '../logic/lists'
 import { mealId, SLOTS } from '../logic/meals'
+import { notesInScope, sortNotes } from '../logic/notes'
 import { dayKey, dueLabel, tasksForDay, tasksInScope } from '../logic/tasks'
 import { useActiveHousehold, useBackend, useScope } from '../state/app'
-import { useEvents, useLists, useTasks } from '../state/content'
+import { useEvents, useLists, useNotes, useTasks } from '../state/content'
 import { useEventActions } from '../state/eventActions'
 import { useMenuWindow } from '../state/menu'
+import { useNoteActions } from '../state/noteActions'
 import { useTaskActions } from '../state/taskActions'
 import { ListCard } from './ListsScreen'
 import { Screen } from './AppLayout'
@@ -37,14 +41,17 @@ export function Today() {
   const allEvents = useEvents()
   const actions = useTaskActions()
   const eventActions = useEventActions()
+  const allNotes = useNotes()
+  const noteActions = useNoteActions()
   const { meals: mealRepo } = useBackend()
   const navigate = useNavigate()
   const [now] = useState(() => new Date())
   const [selected, setSelected] = useState(now)
-  const [adding, setAdding] = useState<null | 'menu' | 'task' | 'item' | 'event'>(null)
+  const [adding, setAdding] = useState<null | 'menu' | 'task' | 'item' | 'event' | 'note'>(null)
   const [editing, setEditing] = useState<Task | null>(null)
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
   const [editingMeal, setEditingMeal] = useState<MealSlot | null>(null)
+  const [editingNote, setEditingNote] = useState<Note | null>(null)
   const isToday = isSameDay(selected, now)
   const personal = scope === 'personal' && showToggle
   const today = dayKey(now)
@@ -59,6 +66,7 @@ export function Today() {
   const { byId: mealsById, history } = useMenuWindow(dayKey(week[0]), dayKey(week[6]))
   const someday = tasks.filter((t) => !t.done && !t.due).length
   const lists = listsInScope(allLists ?? [], scope, me.uid, showToggle)
+  const pinnedNotes = sortNotes(notesInScope(allNotes ?? [], scope, me.uid, showToggle)).filter((n) => n.pinned)
 
   // Una tarea nueva desde Hoy cae en el día elegido (o hoy, si el elegido ya pasó).
   const newTaskDue = selectedKey < today ? today : selectedKey
@@ -200,6 +208,38 @@ export function Today() {
         </Link>
       )}
 
+      {pinnedNotes.length > 0 && (
+        <>
+          <SectionTitle
+            action={
+              <Link to="/listas/notas" className="text-[13px] font-medium text-sage">
+                Ver notas
+              </Link>
+            }
+          >
+            Notas
+          </SectionTitle>
+          <NoteGrid>
+            {pinnedNotes.slice(0, 4).map((n) => (
+              <NoteCard
+                key={n.id}
+                note={n}
+                members={members}
+                showAuthor={members.length > 1}
+                clamp={5}
+                onOpen={() => setEditingNote(n)}
+                onTogglePin={() => noteActions.togglePin(n)}
+              />
+            ))}
+          </NoteGrid>
+          {pinnedNotes.length > 4 && (
+            <Link to="/listas/notas" className="mt-1 block px-2 text-[13px] text-muted">
+              {pinnedNotes.length - 4 === 1 ? 'Y 1 nota fijada más' : `Y ${pinnedNotes.length - 4} notas fijadas más`}
+            </Link>
+          )}
+        </>
+      )}
+
       <Fab onClick={() => setAdding('menu')} />
 
       <Sheet open={adding === 'menu'} onClose={() => setAdding(null)} title="Añadir">
@@ -216,7 +256,24 @@ export function Today() {
         >
           Algo para la compra
         </SheetAction>
+        <SheetAction icon={<StickyNote size={18} />} onClick={() => setAdding('note')} hint="Fíjala para verla aquí">
+          Nota
+        </SheetAction>
       </Sheet>
+
+      <NoteEditor
+        open={adding === 'note' || !!editingNote}
+        onClose={() => {
+          setAdding(null)
+          setEditingNote(null)
+        }}
+        note={editingNote}
+        defaults={{ scope: personal ? 'personal' : 'household', pinned: true }}
+        showScope={showToggle}
+        me={me.uid}
+        onSave={(input) => noteActions.save(input, editingNote)}
+        onDelete={editingNote ? () => noteActions.remove(editingNote) : undefined}
+      />
 
       <TaskEditor
         open={adding === 'task' || !!editing}

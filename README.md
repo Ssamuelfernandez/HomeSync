@@ -4,7 +4,7 @@ App web para organizar el hogar: tareas, calendario, listas de la compra, menú 
 
 Cada hogar usa su propio proyecto de Firebase (gratis para un uso normal). No hace falta servidor ni Docker.
 
-> Estado: **fase 3**. Login con Google, hogares con invitación por enlace, perfiles y roles, selector Hogar · Mío, pantalla "Hoy", listas de la compra por tienda, tareas con responsable, repetición y turnos opcionales, **calendario compartido** (eventos con colores por persona, vista de semana y de mes) y **menú semanal** que pasa los ingredientes a una lista. Las notas, los avisos y la sincronización con Google Calendar llegan en las siguientes fases.
+> Estado: **fase 4**. Login con Google, hogares con invitación por enlace, perfiles y roles, selector Hogar · Mío, pantalla "Hoy", listas de la compra por tienda, tareas con responsable, repetición y turnos opcionales, calendario compartido (eventos con colores por persona, vista de semana y de mes), menú semanal que pasa los ingredientes a una lista y **notas rápidas** (tablero con notas fijadas, también en Hoy). La sincronización con Google Calendar llega en la siguiente fase. No hay notificaciones push, a propósito: todo funciona en el plan gratuito de Firebase.
 
 ## Probarlo en 1 minuto (modo demo, sin Firebase)
 
@@ -57,7 +57,7 @@ Para invitar a alguien: sección **Hogar → Crear enlace de invitación** y com
 
 ## Actualizar a una versión nueva
 
-Cuando bajes cambios (por ejemplo, una fase nueva), vuelve a subir las reglas y la app, porque las reglas nuevas permiten guardar lo nuevo (listas, tareas, eventos, menú…):
+Cuando bajes cambios (por ejemplo, una fase nueva), vuelve a subir las reglas y la app, porque las reglas nuevas permiten guardar lo nuevo (listas, tareas, eventos, menú, notas…):
 
 ```bash
 npm install
@@ -74,7 +74,7 @@ Cada hogar hace un fork de este repositorio y sigue los pasos de arriba con su p
 | Comando | Qué hace |
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo, accesible en tu red local |
-| `npm test` | Tests de la lógica (roles, invitaciones, fechas, tareas, listas, calendario, menú) |
+| `npm test` | Tests de la lógica (roles, invitaciones, fechas, tareas, listas, calendario, menú, notas) |
 | `npm run test:rules` | Tests de las reglas de Firestore contra el emulador (necesita Java 21+) |
 | `npm run emulators` | Emuladores locales de Auth y Firestore |
 | `npm run build` | Compila para producción en `dist/` |
@@ -90,7 +90,7 @@ src/
   data/          Capa de datos: tipos, interfaces y dos implementaciones
     firebase/    Firebase (Auth + Firestore)
     demo/        localStorage, para el modo demo
-  logic/         Reglas puras (roles, invitaciones, fechas, tareas, listas) con tests
+  logic/         Reglas puras (roles, invitaciones, fechas, tareas, listas, calendario, notas) con tests
   state/         Contextos de React: sesión, hogar, selector Hogar · Mío
   components/    Piezas de interfaz reutilizables
   screens/       Pantallas

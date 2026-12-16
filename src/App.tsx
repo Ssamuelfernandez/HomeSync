@@ -10,6 +10,7 @@ import { InviteScreen } from './screens/InviteScreen'
 import { ListDetail } from './screens/ListDetail'
 import { ListsScreen } from './screens/ListsScreen'
 import { MenuScreen } from './screens/MenuScreen'
+import { NotesScreen } from './screens/NotesScreen'
 import { Onboarding } from './screens/Onboarding'
 import { ProfileScreen } from './screens/ProfileScreen'
 import { TasksScreen } from './screens/TasksScreen'
@@ -42,6 +43,7 @@ const router = createBrowserRouter([
           { path: 'calendario', element: <CalendarScreen /> },
           { path: 'calendario/menu', element: <MenuScreen /> },
           { path: 'listas', element: <ListsScreen /> },
+          { path: 'listas/notas', element: <NotesScreen /> },
           { path: 'listas/:listId', element: <ListDetail /> },
           { path: '*', element: <ComingSoon title="Ups" text="Esta página no existe." /> },
         ],

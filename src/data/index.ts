@@ -15,6 +15,7 @@ export async function loadBackend(): Promise<DataBackend> {
       tasks: new demo.DemoTaskRepository(),
       events: new demo.DemoEventRepository(),
       meals: new demo.DemoMealRepository(),
+      notes: new demo.DemoNoteRepository(),
     }
   }
   const [
@@ -24,6 +25,7 @@ export async function loadBackend(): Promise<DataBackend> {
     { FirestoreTaskRepository },
     { FirestoreEventRepository },
     { FirestoreMealRepository },
+    { FirestoreNoteRepository },
   ] = await Promise.all([
     import('./firebase/auth'),
     import('./firebase/households'),
@@ -31,6 +33,7 @@ export async function loadBackend(): Promise<DataBackend> {
     import('./firebase/tasks'),
     import('./firebase/events'),
     import('./firebase/meals'),
+    import('./firebase/notes'),
   ])
   return {
     kind: 'firebase',
@@ -40,6 +43,7 @@ export async function loadBackend(): Promise<DataBackend> {
     tasks: new FirestoreTaskRepository(),
     events: new FirestoreEventRepository(),
     meals: new FirestoreMealRepository(),
+    notes: new FirestoreNoteRepository(),
   }
 }
 
