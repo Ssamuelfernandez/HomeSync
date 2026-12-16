@@ -30,7 +30,7 @@ Abre http://localhost:5173. Sin archivo `.env.local`, la app arranca en **modo d
 ## Configurar Firebase (una vez por hogar)
 
 1. Entra en la [consola de Firebase](https://console.firebase.google.com) con tu cuenta de Google y pulsa **Crear un proyecto**. Ponle un nombre (por ejemplo `homesync-casa`). Google Analytics no hace falta.
-2. **Añade una app web**: en la página del proyecto, pulsa el icono `</>`. Ponle un nombre y marca *Configurar también Firebase Hosting*. Copia los valores de `firebaseConfig` que te muestra.
+2. **Añade una app web**: en la portada del proyecto, pulsa el icono `</>` (web). Ponle un nombre, marca *Configurar también Firebase Hosting* y copia solo los seis valores de `firebaseConfig`. El resto del asistente (`npm install firebase`, instalar la CLI, `firebase init`/`deploy`) sáltalo: la app ya lo trae. Explicado con detalle en [docs/despliegue.md, paso 3.2](docs/despliegue.md#32-registra-la-app-web-y-copia-su-configuración).
 3. **Activa el login con Google**: *Compilación → Authentication → Comenzar → Método de acceso → Google → Habilitar*. Elige tu correo de asistencia y guarda.
 4. **Crea la base de datos**: *Compilación → Firestore Database → Crear base de datos*. Edición estándar, ubicación cercana (por ejemplo `europe-southwest1`, Madrid) y empieza en **modo de producción**. Las reglas de verdad las subes tú en el paso 6.
 5. **Rellena el `.env.local`**:
