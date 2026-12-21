@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ssamuelfernandez.github.io/homesync/"><strong>Probar la demo</strong></a> ·
+  <a href="https://ssamuelfernandez.github.io/HomeSync/"><strong>Probar la demo</strong></a> ·
   <a href="docs/despliegue.md">Instalarlo en tu hogar</a> ·
   <a href="CHANGELOG.md">Novedades</a>
 </p>
@@ -29,7 +29,7 @@
 
 HomeSync es una **app web instalable (PWA)** para organizar el día a día de una casa. Nace de una idea sencilla: las apps de "familia" suelen estar pensadas para padres con hijos, y las de tareas, para el trabajo. HomeSync busca el punto medio: **simple por defecto**, igual de útil para una persona sola, un piso compartido o una familia, y sin meterse en finanzas.
 
-> **Pruébala en 10 segundos.** La [demo pública](https://ssamuelfernandez.github.io/homesync/) abre un hogar de ejemplo con tres personas. No hay registro y lo que cambies se queda solo en tu navegador.
+> **Pruébala en 10 segundos.** La [demo pública](https://ssamuelfernandez.github.io/HomeSync/) abre un hogar de ejemplo con tres personas. No hay registro y lo que cambies se queda solo en tu navegador.
 
 ## Índice
 
@@ -128,8 +128,8 @@ flowchart LR
 Necesitas [Node.js](https://nodejs.org) 22 o superior.
 
 ```bash
-git clone https://github.com/ssamuelfernandez/homesync.git
-cd homesync
+git clone https://github.com/Ssamuelfernandez/HomeSync.git
+cd HomeSync
 npm install
 npm run dev
 ```
