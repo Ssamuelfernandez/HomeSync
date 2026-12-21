@@ -24,6 +24,7 @@ Cada versión indica, en **Al actualizar**, si hace falta algún paso además de
 
 ### Cambiado
 
+- Se quita el eslogan de la pantalla de bienvenida y del README; ahora muestran el nombre de la app y una descripción de lo que hace.
 - README renovado: portada, enlace a la demo, galería de capturas, decisiones de diseño, diagrama de arquitectura y roadmap.
 - Documentación revisada: README con capturas de pantalla y estructura nueva, guía de instalación y de Google Calendar con un tono neutro, y este CHANGELOG.
 - El usuario del modo demo tiene un nombre genérico.

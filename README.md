@@ -5,8 +5,8 @@
 <h1 align="center">HomeSync</h1>
 
 <p align="center">
-  <strong>Tu casa, en calma.</strong><br>
-  Tareas, calendario, menú, listas de la compra y notas, compartidos con quien vives. O solo para ti.
+  App web para organizar el hogar: tareas, calendario, menú, listas de la compra y notas,<br>
+  compartidos con quien vives o solo para ti.
 </p>
 
 <p align="center">
