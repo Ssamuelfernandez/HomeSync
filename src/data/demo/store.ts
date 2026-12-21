@@ -5,6 +5,7 @@
 import { inviteExpiry } from '../../logic/invites'
 import { newMember, nextFreeColor } from '../../logic/members'
 import { mealId } from '../../logic/meals'
+import { seedDemo } from './seed'
 import type { AuthService, EventRepository, HouseholdRepository, ListRepository, MealRepository, NoteRepository, TaskRepository } from '../ports'
 import type {
   AppUser,
@@ -69,7 +70,8 @@ const DATE_KEYS = new Set(['createdAt', 'joinedAt', 'expiresAt', 'doneAt', 'last
 function load(): DemoState {
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return empty()
+    // La demo pública arranca con un hogar de ejemplo; la demo local, vacía.
+    if (!raw) return import.meta.env.VITE_DEMO_SEED === 'true' ? seedDemo() : empty()
     return { ...empty(), ...JSON.parse(raw, (k, v) => (DATE_KEYS.has(k) && typeof v === 'string' ? new Date(v) : v)) }
   } catch {
     return empty()

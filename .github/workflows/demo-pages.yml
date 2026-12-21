@@ -1,0 +1,68 @@
+# Demo pública en GitHub Pages.
+#
+# Compila la app en modo demo (sin Firebase, sin login real, datos de ejemplo guardados solo en el
+# navegador de quien la visita) y la publica en https://<usuario>.github.io/<repositorio>/.
+# No usa ninguna variable ni secreto del repositorio: la demo nunca toca un proyecto de Firebase.
+#
+# Para activarla, una sola vez: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# Ver docs/demo.md. En los forks (la copia de cada hogar) no se ejecuta salvo que se lance a mano.
+name: Publicar demo en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.fork || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tests
+        run: npm test
+
+      - name: Compilar en modo demo
+        run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_DEMO: 'true'
+          VITE_DEMO_SEED: 'true'
+
+      # GitHub Pages no sabe que es una SPA: con 404.html = index.html, los enlaces directos
+      # (por ejemplo /homesync/tareas) abren la app en vez de un error.
+      - name: Preparar rutas de la SPA
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

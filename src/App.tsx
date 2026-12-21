@@ -50,7 +50,10 @@ const router = createBrowserRouter([
       },
     ],
   },
-])
+], {
+  // En la demo de GitHub Pages la app vive en una subruta (/<repositorio>/).
+  basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
+})
 
 export function App() {
   return (

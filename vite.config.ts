@@ -4,8 +4,13 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Ruta desde la que se sirve la app. En Firebase Hosting es la raíz; la demo de GitHub Pages
+// se compila con BASE_PATH=/<repositorio>/ (ver .github/workflows/demo-pages.yml).
+const base = process.env.BASE_PATH ?? '/'
+
 // https://vite.dev/config/
 export default defineConfig({
+  base,
   plugins: [
     react(),
     tailwindcss(),
@@ -17,7 +22,8 @@ export default defineConfig({
         short_name: 'HomeSync',
         description: 'Organiza tu hogar: tareas, calendario, listas y menú.',
         lang: 'es',
-        start_url: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         background_color: '#F4EFE8',
         theme_color: '#F4EFE8',
@@ -28,7 +34,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
         // Firebase Auth usa /__/auth/* en Hosting; no debe servirse desde la caché.
         navigateFallbackDenylist: [/^\/__\//],
       },

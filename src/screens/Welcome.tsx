@@ -14,6 +14,9 @@ function GoogleIcon() {
   )
 }
 
+/** Demo pública (GitHub Pages): no hay login real, se entra a un hogar de ejemplo. */
+const publicDemo = isDemo && import.meta.env.VITE_DEMO_SEED === 'true'
+
 /** Pantalla de entrada. Con `invited` cambia el texto si vienes de un enlace de invitación. */
 export function Welcome({ invited }: { invited?: boolean }) {
   const { auth } = useBackend()
@@ -35,7 +38,7 @@ export function Welcome({ invited }: { invited?: boolean }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-safe pb-safe">
       <div className="flex flex-1 flex-col justify-center">
-        <img src="/favicon.svg" alt="" className="mb-8 size-20 rounded-[1.6rem] shadow-soft" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mb-8 size-20 rounded-[1.6rem] shadow-soft" />
         {invited ? (
           <>
             <h1 className="text-[34px] leading-tight font-semibold tracking-tight">
@@ -61,10 +64,14 @@ export function Welcome({ invited }: { invited?: boolean }) {
       <div className="flex flex-col gap-3 pb-4">
         {error && <p className="text-center text-[14px] text-danger">{error}</p>}
         <Button variant="secondary" onClick={signIn} disabled={busy} className="h-14">
-          {busy ? <Spinner /> : <GoogleIcon />}
-          Entrar con Google
+          {busy ? <Spinner /> : publicDemo ? null : <GoogleIcon />}
+          {publicDemo ? 'Probar la demo' : 'Entrar con Google'}
         </Button>
-        {isDemo && (
+        {publicDemo ? (
+          <p className="text-center text-[12px] text-muted">
+            Demo con un hogar de ejemplo, sin registro. Lo que cambies se guarda solo en este navegador.
+          </p>
+        ) : isDemo && (
           <p className="text-center text-[12px] text-muted">
             Modo demo: sin Firebase configurado, los datos se guardan solo en este navegador.
           </p>

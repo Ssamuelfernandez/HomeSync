@@ -76,7 +76,7 @@ export function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center">
       <div className="flex flex-col items-center gap-4 text-sage">
-        <img src="/favicon.svg" alt="" className="size-16 rounded-2xl" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-16 rounded-2xl" />
         <Spinner />
       </div>
     </div>

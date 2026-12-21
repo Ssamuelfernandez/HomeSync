@@ -49,7 +49,7 @@ export function InviteScreen() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 pt-safe pb-safe">
       <Card className="p-6">
-        <img src="/favicon.svg" alt="" className="mb-5 size-14 rounded-2xl" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mb-5 size-14 rounded-2xl" />
         {status === 'valid' && invite ? (
           <>
             <p className="text-[15px] text-muted">Te han invitado a</p>
