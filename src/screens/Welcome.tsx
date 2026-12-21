@@ -50,12 +50,10 @@ export function Welcome({ invited }: { invited?: boolean }) {
         ) : (
           <>
             <h1 className="text-[34px] leading-tight font-semibold tracking-tight">
-              Tu casa,
-              <br />
-              en calma.
+              HomeSync
             </h1>
             <p className="mt-3 text-[16px] text-muted">
-              Tareas, calendario, listas y menú, compartidos con quien vives. O solo para ti.
+              Organiza el hogar: tareas, calendario, menú, listas y notas, compartidos con quien vives o solo para ti.
             </p>
           </>
         )}
