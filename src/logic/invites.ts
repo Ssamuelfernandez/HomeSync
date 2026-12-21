@@ -15,7 +15,7 @@ export function inviteExpiry(from = new Date()): Date {
   return new Date(from.getTime() + INVITE_DAYS * 24 * 60 * 60 * 1000)
 }
 
-export function inviteUrl(invite: Pick<Invite, 'householdId' | 'id'>, origin = window.location.origin): string {
+export function inviteUrl(invite: Pick<Invite, 'householdId' | 'id'>, origin = window.location.origin + import.meta.env.BASE_URL.replace(/\/$/, '')): string {
   return `${origin}/invitacion/${invite.householdId}/${invite.id}`
 }
 

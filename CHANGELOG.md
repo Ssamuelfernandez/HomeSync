@@ -8,6 +8,12 @@ Cada versión indica, en **Al actualizar**, si hace falta algún paso además de
 
 ## Sin publicar
 
+### Añadido
+
+- **Demo pública en GitHub Pages.** Un workflow nuevo publica la app en modo demo, con un hogar de ejemplo y sin registro, cada vez que cambia `main`. Se activa una vez en *Settings → Pages → Source: GitHub Actions* (ver [docs/demo.md](docs/demo.md)).
+- La app puede servirse desde una subruta (`BASE_PATH`), algo que necesita GitHub Pages. En Firebase Hosting no cambia nada.
+- Licencia MIT.
+
 ### Corregido
 
 - El login con Google ya funciona en Safari de iPhone (antes mostraba *"missing initial state"*): cuando la app se sirve desde Firebase Hosting, el login pasa por su mismo dominio.
@@ -18,6 +24,7 @@ Cada versión indica, en **Al actualizar**, si hace falta algún paso además de
 
 ### Cambiado
 
+- README renovado: portada, enlace a la demo, galería de capturas, decisiones de diseño, diagrama de arquitectura y roadmap.
 - Documentación revisada: README con capturas de pantalla y estructura nueva, guía de instalación y de Google Calendar con un tono neutro, y este CHANGELOG.
 - El usuario del modo demo tiene un nombre genérico.
 

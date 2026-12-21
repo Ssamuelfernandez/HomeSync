@@ -10,4 +10,6 @@ interface ImportMetaEnv {
   readonly VITE_DEMO?: string
   readonly VITE_FIREBASE_EMULATORS?: string
   readonly VITE_GOOGLE_CALENDAR?: string
+  /** Solo en la demo pública: arranca con un hogar de ejemplo. */
+  readonly VITE_DEMO_SEED?: string
 }

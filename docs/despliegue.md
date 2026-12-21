@@ -40,7 +40,7 @@ Todo este paso se hace en la web de Firebase, no en el código. La consola de Fi
 
 1. Entra en la [consola de Firebase](https://console.firebase.google.com) con tu cuenta de Google.
 2. Pulsa **Crear un proyecto** (o **Empezar con un proyecto de Firebase**).
-3. Ponle un nombre, por ejemplo `homesync-casa-ana`. Firebase le añade unas letras al final para hacerlo único (por ejemplo `homesync-casa-ana-d81fd`): ese es el **id del proyecto**, lo verás más adelante.
+3. Ponle un nombre, por ejemplo `homesync-casa-ana`. Firebase le añade unas letras al final para hacerlo único (por ejemplo `homesync-casa-ana-a1b2c`): ese es el **id del proyecto**, lo verás más adelante.
 4. Acepta las condiciones y pulsa **Continuar**. Si te ofrece Gemini o **Google Analytics**, desactívalos: no hacen falta.
 5. Pulsa **Crear proyecto**, espera un momento y pulsa **Continuar**. Llegas a la portada del proyecto.
 
@@ -56,9 +56,9 @@ Firebase necesita saber que vas a usar el proyecto desde una web. Al registrarla
    ```js
    const firebaseConfig = {
      apiKey: "AIzaSy...",
-     authDomain: "homesync-casa-ana-d81fd.firebaseapp.com",
-     projectId: "homesync-casa-ana-d81fd",
-     storageBucket: "homesync-casa-ana-d81fd.firebasestorage.app",
+     authDomain: "homesync-casa-ana-a1b2c.firebaseapp.com",
+     projectId: "homesync-casa-ana-a1b2c",
+     storageBucket: "homesync-casa-ana-a1b2c.firebasestorage.app",
      messagingSenderId: "123456789012",
      appId: "1:123456789012:web:abc123..."
    };
@@ -93,7 +93,7 @@ Firebase necesita saber que vas a usar el proyecto desde una web. Al registrarla
 cp .env.example .env.local
 ```
 
-Abre `.env.local` con cualquier editor de texto (VS Code, el Bloc de notas...) y pega cada valor del bloque `firebaseConfig` del paso 3.2 en su línea, **sin comillas** y sin espacios alrededor del `=`. Por ejemplo, si en Firebase pone `projectId: "homesync-casa-ana-d81fd"`, en `.env.local` escribes `VITE_FIREBASE_PROJECT_ID=homesync-casa-ana-d81fd`.
+Abre `.env.local` con cualquier editor de texto (VS Code, el Bloc de notas...) y pega cada valor del bloque `firebaseConfig` del paso 3.2 en su línea, **sin comillas** y sin espacios alrededor del `=`. Por ejemplo, si en Firebase pone `projectId: "homesync-casa-ana-a1b2c"`, en `.env.local` escribes `VITE_FIREBASE_PROJECT_ID=homesync-casa-ana-a1b2c`.
 
 | En `firebaseConfig` | En `.env.local` |
 | --- | --- |
@@ -133,9 +133,9 @@ npx firebase login
 npx firebase use --add
 ```
 
-1. Te muestra la lista de tus proyectos de Firebase. Muévete con las **flechas ↑ ↓**, colócate en el tuyo (por ejemplo `homesync-casa-ana-d81fd`) y pulsa **Enter**.
+1. Te muestra la lista de tus proyectos de Firebase. Muévete con las **flechas ↑ ↓**, colócate en el tuyo (por ejemplo `homesync-casa-ana-a1b2c`) y pulsa **Enter**.
 2. Te pregunta *What alias do you want to use for this project?*. Escribe `default` y pulsa **Enter**.
-3. Verás `Now using alias default (homesync-casa-ana-d81fd)`. Esto crea un archivo `.firebaserc` en la carpeta que recuerda tu proyecto, así que no tendrás que repetirlo. Ese archivo es solo tuyo y git lo ignora: no se sube a GitHub.
+3. Verás `Now using alias default (homesync-casa-ana-a1b2c)`. Esto crea un archivo `.firebaserc` en la carpeta que recuerda tu proyecto, así que no tendrás que repetirlo. Ese archivo es solo tuyo y git lo ignora: no se sube a GitHub.
 
 ### 5.4 Sube las reglas de seguridad
 
@@ -156,7 +156,7 @@ Este comando hace dos cosas: **compila** la app con tu `.env.local` (tarda un po
 ```
 ✔  Deploy complete!
 
-Hosting URL: https://homesync-casa-ana-d81fd.web.app
+Hosting URL: https://homesync-casa-ana-a1b2c.web.app
 ```
 
 Esa **Hosting URL** es la dirección de tu HomeSync. Guárdala.
