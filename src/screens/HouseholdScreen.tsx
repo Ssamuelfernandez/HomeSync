@@ -1,17 +1,27 @@
-import { ChevronRight, Copy, Crown, Link2, LogOut, Pencil, Share2, ShieldOff, UserMinus, X } from 'lucide-react'
+import { CalendarSync, ChevronRight, Copy, Crown, Link2, LogOut, type LucideIcon, Pencil, Share2, ShieldOff, UserMinus, UserRound, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../components/Avatar'
+import { GoogleCalendarSheet } from '../components/GoogleCalendarSheet'
+import { BackHeader } from '../components/Headers'
 import { Sheet, SheetAction } from '../components/Sheet'
 import { useToast } from '../components/Toast'
 import { Badge, Button, Card, Field, inputClass, SectionTitle, Spinner } from '../components/ui'
-import type { Invite, Member } from '../data/types'
+import type { GoogleStatus, Invite, Member } from '../data/types'
 import { inviteStatus, inviteUrl } from '../logic/invites'
 import { sortMembers, wouldLeaveNoAdmin } from '../logic/members'
 import { useActiveHousehold, useBackend } from '../state/app'
+import { useGoogleCalendar } from '../state/google'
 import { Screen } from './AppLayout'
 
 const shortDate = (d: Date) => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+
+const GOOGLE_STATUS: Record<GoogleStatus, string> = {
+  disconnected: 'Ver aquí tus eventos de Google',
+  connecting: 'Conectando…',
+  connected: 'Conectado',
+  expired: 'En pausa: toca para renovar el permiso',
+}
 
 async function shareOrCopy(url: string, householdName: string, toast: (m: string) => void) {
   const text = `Únete a ${householdName} en HomeSync`
@@ -32,6 +42,7 @@ export function HouseholdScreen() {
   const { households, auth } = useBackend()
   const { household, members, me, isAdmin } = useActiveHousehold()
   const toast = useToast()
+  const navigate = useNavigate()
   const [invites, setInvites] = useState<Invite[]>([])
   const [selected, setSelected] = useState<Member | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<Member | null>(null)
@@ -40,6 +51,8 @@ export function HouseholdScreen() {
   const [leaving, setLeaving] = useState(false)
   const [creating, setCreating] = useState(false)
   const [fresh, setFresh] = useState<Invite | null>(null)
+  const [googleOpen, setGoogleOpen] = useState(false)
+  const google = useGoogleCalendar()
 
   useEffect(() => {
     if (!isAdmin) return
@@ -77,47 +90,45 @@ export function HouseholdScreen() {
 
   return (
     <Screen>
-      <header className="pt-4">
-        <p className="text-[14px] text-muted">Hogar</p>
-        <div className="flex items-center gap-2">
-          <h1 className="truncate text-[28px] leading-tight font-semibold tracking-tight">{household.name}</h1>
-          {isAdmin && (
+      <BackHeader
+        fallback="/"
+        title={<span className="line-clamp-2">{household.name}</span>}
+        detail={members.length === 1 ? 'Solo tú, por ahora' : `${members.length} personas`}
+        action={
+          isAdmin && (
             <button
               aria-label="Cambiar nombre del hogar"
               onClick={() => {
                 setNewName(household.name)
                 setRenaming(true)
               }}
-              className="grid size-8 shrink-0 place-items-center rounded-full text-muted active:bg-white"
+              className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-muted active:bg-track"
             >
-              <Pencil size={16} />
+              <Pencil size={19} />
             </button>
-          )}
-        </div>
-        <p className="text-[14px] text-muted">
-          {members.length === 1 ? 'Solo tú, por ahora' : `${members.length} personas`}
-        </p>
-      </header>
+          )
+        }
+      />
 
       <SectionTitle>Quién vive aquí</SectionTitle>
-      <Card className="divide-y divide-line p-0">
+      <Card className="divide-y divide-line">
         {sorted.map((m) => {
           const isMe = m.uid === me.uid
+          const note = isMe ? (m.note ? `Tú. ${m.note}` : 'Tú. Añade un dato útil para casa') : m.note
           const content = (
             <>
               <Avatar member={m} size={44} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-[15px] font-medium">{m.displayName}</span>
-                  {isMe && <span className="text-[13px] text-muted">(tú)</span>}
-                </div>
-                <p className="truncate text-[13px] text-muted">{m.note || (isMe ? 'Añade un dato útil para casa' : ' ')}</p>
-              </div>
-              {m.role === 'admin' && <Badge tone="sage">Admin</Badge>}
-              {(isMe || isAdmin) && <ChevronRight size={18} className="shrink-0 text-sand" />}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-[16px] leading-[22px] font-semibold">{m.displayName}</span>
+                  {m.role === 'admin' && <Badge>Admin</Badge>}
+                </span>
+                {note && <span className="line-clamp-2 text-[14px] leading-[19px] text-muted">{note}</span>}
+              </span>
+              {(isMe || isAdmin) && <ChevronRight size={20} className="shrink-0 text-faint" />}
             </>
           )
-          const cls = 'flex w-full items-center gap-3 px-4 py-3 text-left'
+          const cls = 'flex min-h-[68px] w-full items-center gap-3 px-3.5 py-2.5 text-left'
           if (isMe)
             return (
               <Link key={m.uid} to="/hogar/perfil" className={cls}>
@@ -140,60 +151,58 @@ export function HouseholdScreen() {
 
       {isAdmin && (
         <>
-          <SectionTitle>Invitar</SectionTitle>
-          <Card className="space-y-3">
-            <p className="text-[14px] text-muted">
-              Crea un enlace y compártelo por WhatsApp o como quieras. Caduca en 7 días y puedes anularlo cuando quieras.
-            </p>
-            <Button className="w-full" onClick={createInvite} disabled={creating}>
-              {creating ? <Spinner /> : <Link2 size={18} />}
-              Crear enlace de invitación
-            </Button>
-            {activeInvites.length > 0 && (
-              <ul className="divide-y divide-line border-t border-line pt-1">
+          <Button className="mt-4 w-full" onClick={createInvite} disabled={creating}>
+            {creating ? <Spinner /> : <Link2 size={19} strokeWidth={2.2} />}
+            Invitar a alguien
+          </Button>
+          {activeInvites.length > 0 && (
+            <>
+              <SectionTitle>Invitaciones abiertas</SectionTitle>
+              <Card className="divide-y divide-line">
                 {activeInvites.map((i) => (
-                  <li key={i.id} className="flex items-center gap-2 py-2.5">
-                    <Link2 size={16} className="shrink-0 text-sage" />
-                    <span className="min-w-0 flex-1 text-[14px]">
-                      Enlace activo
-                      <span className="block text-[12px] text-muted">Caduca el {shortDate(i.expiresAt)}</span>
+                  <div key={i.id} className="flex min-h-15 items-center gap-1 pr-1.5 pl-3.5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[16px] leading-[21px] font-medium">Enlace de invitación</span>
+                      <span className="block text-[13px] leading-[18px] text-muted">Caduca el {shortDate(i.expiresAt)}</span>
                     </span>
-                    <button aria-label="Copiar enlace" onClick={() => copy(i)} className="grid size-9 place-items-center rounded-full text-ink/70 active:bg-ivory">
-                      <Copy size={17} />
+                    <button aria-label="Copiar enlace" onClick={() => copy(i)} className="grid size-11 place-items-center rounded-full text-sage active:bg-ivory">
+                      <Copy size={18} />
                     </button>
                     <button
                       aria-label="Anular enlace"
                       onClick={() => act(() => households.revokeInvite(household.id, i.id), 'Enlace anulado')}
-                      className="grid size-9 place-items-center rounded-full text-danger active:bg-ivory"
+                      className="grid size-11 place-items-center rounded-full text-danger active:bg-ivory"
                     >
-                      <X size={17} />
+                      <X size={18} />
                     </button>
-                  </li>
+                  </div>
                 ))}
-              </ul>
-            )}
-          </Card>
+              </Card>
+            </>
+          )}
         </>
       )}
 
-      <SectionTitle>Cuenta</SectionTitle>
-      <div className="space-y-2">
-        <Button variant="danger" className="w-full justify-start" onClick={() => setLeaving(true)}>
-          <UserMinus size={18} />
-          Salir del hogar
-        </Button>
-        <Button variant="secondary" className="w-full justify-start" onClick={() => auth.signOut()}>
-          <LogOut size={18} />
-          Cerrar sesión
-        </Button>
-      </div>
+      <SectionTitle>Ajustes</SectionTitle>
+      <Card className="divide-y divide-line">
+        <SettingRow Icon={UserRound} title="Mi perfil" text="Nombre, avatar y color" onClick={() => navigate('/hogar/perfil')} />
+        {google.available && (
+          <SettingRow Icon={CalendarSync} title="Google Calendar" text={GOOGLE_STATUS[google.status]} alert={google.status === 'expired'} onClick={() => setGoogleOpen(true)} />
+        )}
+        <SettingRow Icon={LogOut} title="Cerrar sesión" onClick={() => auth.signOut()} />
+      </Card>
+      <button onClick={() => setLeaving(true)} className="mx-auto mt-3 block min-h-11 px-4 text-[15px] font-semibold text-danger">
+        Salir del hogar
+      </button>
+
+      <GoogleCalendarSheet open={googleOpen} onClose={() => setGoogleOpen(false)} />
 
       {/* Nuevo enlace */}
       <Sheet open={!!fresh} onClose={() => setFresh(null)} title="Enlace listo">
         {fresh && (
           <>
-            <p className="mb-3 px-1 text-[14px] text-muted">Quien lo abra podrá unirse a {household.name} durante 7 días.</p>
-            <div className="mb-3 truncate rounded-2xl bg-white px-4 py-3 text-[13px] text-muted shadow-soft">{inviteUrl(fresh)}</div>
+            <p className="mb-3 px-1 text-[15px] text-muted">Quien lo abra podrá unirse a {household.name} durante 7 días.</p>
+            <div className="mb-3 truncate rounded-2xl bg-white px-4 py-3.5 text-[14px] text-muted shadow-soft">{inviteUrl(fresh)}</div>
             <SheetAction icon={<Share2 size={18} />} onClick={() => shareOrCopy(inviteUrl(fresh), household.name, toast)}>
               Compartir
             </SheetAction>
@@ -205,7 +214,7 @@ export function HouseholdScreen() {
       </Sheet>
 
       {/* Acciones de admin sobre un miembro */}
-      <Sheet open={!!selected} onClose={() => setSelected(null)} title={selected?.displayName}>
+      <Sheet open={!!selected} onClose={() => setSelected(null)} title={selected?.displayName ?? ''}>
         {selected && (
           <>
             {selected.role === 'member' ? (
@@ -248,13 +257,14 @@ export function HouseholdScreen() {
       </Sheet>
 
       <Sheet open={!!confirmRemove} onClose={() => setConfirmRemove(null)} title={`¿Sacar a ${confirmRemove?.displayName}?`}>
-        <p className="mb-4 px-1 text-[14px] text-muted">Dejará de ver el hogar. Podrás invitarle de nuevo cuando quieras.</p>
+        <p className="mb-4 px-1 text-[15px] text-muted">Dejará de ver el hogar. Podrás invitarle de nuevo cuando quieras.</p>
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => setConfirmRemove(null)}>
             Cancelar
           </Button>
           <Button
-            className="flex-1 !bg-danger"
+            variant="danger"
+            className="flex-1"
             onClick={() => {
               const m = confirmRemove!
               setConfirmRemove(null)
@@ -269,7 +279,7 @@ export function HouseholdScreen() {
       <Sheet open={leaving} onClose={() => setLeaving(false)} title="¿Salir del hogar?">
         {iAmLastAdmin ? (
           <>
-            <p className="mb-4 px-1 text-[14px] text-muted">
+            <p className="mb-4 px-1 text-[15px] text-muted">
               Eres el único admin. Antes de salir, haz admin a otra persona del hogar.
             </p>
             <Button variant="secondary" className="w-full" onClick={() => setLeaving(false)}>
@@ -278,7 +288,7 @@ export function HouseholdScreen() {
           </>
         ) : (
           <>
-            <p className="mb-4 px-1 text-[14px] text-muted">
+            <p className="mb-4 px-1 text-[15px] text-muted">
               {members.length === 1
                 ? 'Eres la única persona del hogar. Si sales, nadie podrá volver a entrar en él.'
                 : 'Dejarás de ver las cosas del hogar. Para volver necesitarás una invitación nueva.'}
@@ -287,7 +297,7 @@ export function HouseholdScreen() {
               <Button variant="secondary" className="flex-1" onClick={() => setLeaving(false)}>
                 Cancelar
               </Button>
-              <Button className="flex-1 !bg-danger" onClick={() => households.leaveHousehold(household.id, me.uid)}>
+              <Button variant="danger" className="flex-1" onClick={() => households.leaveHousehold(household.id, me.uid)}>
                 Salir
               </Button>
             </div>
@@ -311,5 +321,21 @@ export function HouseholdScreen() {
         </Button>
       </Sheet>
     </Screen>
+  )
+}
+
+/** Fila de ajustes: icono, qué es y cómo está. */
+function SettingRow({ Icon, title, text, alert, onClick }: { Icon: LucideIcon; title: string; text?: string; alert?: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex min-h-15 w-full items-center gap-3 px-3.5 py-2 text-left">
+      <span className="grid size-[38px] shrink-0 place-items-center rounded-xl bg-ivory text-sage">
+        <Icon size={19} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16px] leading-[21px] font-medium">{title}</span>
+        {text && <span className={`block truncate text-[13px] leading-[18px] ${alert ? 'text-danger' : 'text-muted'}`}>{text}</span>}
+      </span>
+      <ChevronRight size={20} className="shrink-0 text-faint" />
+    </button>
   )
 }

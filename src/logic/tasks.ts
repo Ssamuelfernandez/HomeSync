@@ -119,10 +119,13 @@ export function tasksInScope(tasks: Task[], scope: Scope, me: string, showToggle
   return tasks.filter((t) => (t.scope === 'personal' && t.ownerId === me) || (t.scope === 'household' && t.assignee === me))
 }
 
+const sameDay = (d: Date | null, key: string) => d !== null && dayKey(d) === key
+
 export type Bucket = 'overdue' | 'today' | 'upcoming' | 'someday' | 'done'
 
 export function bucketOf(t: Task, today: string): Bucket {
-  if (t.done) return 'done'
+  // Lo hecho hoy sigue en su sitio, tachado, hasta mañana.
+  if (t.done) return sameDay(t.doneAt, today) ? 'today' : 'done'
   if (!t.due) return 'someday'
   if (t.due < today) return 'overdue'
   if (t.due === today) return 'today'
@@ -136,7 +139,7 @@ export function groupTasks(tasks: Task[], today: string): Record<Bucket, Task[]>
   for (const t of tasks) groups[bucketOf(t, today)].push(t)
   const byDue = (a: Task, b: Task) => (a.due ?? '').localeCompare(b.due ?? '') || a.createdAt.getTime() - b.createdAt.getTime()
   groups.overdue.sort(byDue)
-  groups.today.sort(byDue)
+  groups.today.sort((a, b) => Number(a.done) - Number(b.done) || byDue(a, b))
   groups.upcoming.sort(byDue)
   groups.someday.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
   groups.done.sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0))
@@ -149,8 +152,6 @@ export interface DayRow {
   task: Task
   kind: DayRowKind
 }
-
-const sameDay = (d: Date | null, key: string) => d !== null && dayKey(d) === key
 
 /** Tareas de un día para la pantalla Hoy. Hoy incluye las atrasadas y lo que ya se hizo hoy. */
 export function tasksForDay(tasks: Task[], key: string, today: string): DayRow[] {
@@ -201,6 +202,40 @@ export function dueLabel(key: string, today: string): string {
   const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
   if (d.getFullYear() !== t.getFullYear()) opts.year = 'numeric'
   return new Intl.DateTimeFormat('es-ES', opts).format(d).replace(/\./g, '')
+}
+
+/** Como `dueLabel`, pero con el nombre del día si cae en la próxima semana: "Jueves". */
+export function comingLabel(key: string, today: string): string {
+  const days = Math.round((fromKey(key).getTime() - fromKey(today).getTime()) / 864e5)
+  if (days < 2 || days > 6) return dueLabel(key, today)
+  const name = new Intl.DateTimeFormat('es-ES', { weekday: 'long' }).format(fromKey(key))
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+/**
+ * La frase de debajo del título de una tarea: "Cada día, por turnos", "Jueves, cada semana"…
+ * `late` indica que va con retraso, para pintarla en rojo.
+ */
+export function taskDetail(
+  t: Task,
+  { today, members, me, done, showDue }: { today: string; members: Member[]; me: string; done: boolean; showDue: boolean },
+): { text: string; late: boolean } {
+  if (done) {
+    const by = memberName(members, t.done ? t.doneBy : t.lastDoneBy, me)
+    return { text: by && members.length > 1 ? `Hecha por ${by}` : '', late: false }
+  }
+  if (t.due && t.due < today) {
+    const day = dueLabel(t.due, today)
+    return { text: day === 'Ayer' ? 'Era para ayer' : `Era para el ${day}`, late: true }
+  }
+  const parts: string[] = []
+  if (showDue && t.due) parts.push(comingLabel(t.due, today))
+  // Si hay que elegir, los turnos dicen más que la repetición (solo hay turnos si se repite).
+  if (t.repeat && !(parts.length && t.rotation?.length)) parts.push(repeatLabel(t.repeat))
+  if (t.rotation?.length) parts.push('por turnos')
+  if (t.scope === 'personal' && members.length > 1) parts.push('solo la ves tú')
+  const text = parts.map((p, i) => (i ? p.charAt(0).toLowerCase() + p.slice(1) : p.charAt(0).toUpperCase() + p.slice(1))).join(', ')
+  return { text, late: false }
 }
 
 /** "hoy", "ayer", "hace 3 días", "el 2 dic". */

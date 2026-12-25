@@ -20,10 +20,19 @@ Cada versión indica, en **Al actualizar**, si hace falta algún paso además de
 
 ### Al actualizar
 
+- El icono de la app ya instalada puede tardar en cambiar, y en iPhone no cambia solo. Para verlo, desinstálala y vuelve a instalarla: los datos no se pierden, están en Firebase.
 - Paso nuevo, una sola vez: añade `https://<tu-proyecto>.web.app/__/auth/handler` como URI de redireccionamiento autorizado del cliente OAuth de Google (ver [paso 3.3.4 de la guía](docs/despliegue.md#33-activa-el-login-con-google)). Hazlo antes de desplegar la versión nueva, o el login con Google dará `redirect_uri_mismatch`.
 
 ### Cambiado
 
+- **Diseño nuevo en toda la app.** Mismas funciones, más ordenadas:
+  - **Hoy** enseña solo lo de hoy: cuánto queda por hacer, las tareas, la agenda con planes y comidas, lo que falta comprar y las notas fijadas.
+  - La barra inferior tiene cuatro secciones, siempre con su nombre: Hoy, Agenda, Tareas y Listas. El botón **+** está al lado y, desde cualquier pantalla, añade una tarea, un plan, algo a la compra, un plato o una nota.
+  - **Calendario** pasa a llamarse **Agenda** y ordena el día por horas. Se ve la semana; al tocar el nombre del mes se despliega el mes entero.
+  - **Tareas** se filtra por persona, y lo hecho hoy se queda a la vista, tachado, hasta el día siguiente.
+  - **Hogar** se abre tocando el nombre del hogar en Hoy. Ahí están también el perfil y **Google Calendar**, que antes tenía su botón en Calendario.
+  - Cada cosa (tarea, plan, comida, compra o nota) tiene siempre el mismo color y el mismo icono, y las personas se reconocen por su avatar. Un solo verde para lo activo, textos con más contraste y botones más fáciles de acertar.
+- **Logo nuevo:** una casa con el círculo de sincronización dentro, también en el icono de la app instalada.
 - Se quita el eslogan de la pantalla de bienvenida y del README; ahora muestran el nombre de la app y una descripción de lo que hace.
 - README renovado: portada, enlace a la demo, galería de capturas, decisiones de diseño, diagrama de arquitectura y roadmap.
 - Documentación revisada: README con capturas de pantalla y estructura nueva, guía de instalación y de Google Calendar con un tono neutro, y este CHANGELOG.

@@ -128,6 +128,19 @@ describe('qué se ve', () => {
     expect([g.overdue.length, g.today.length, g.upcoming.length, g.someday.length, g.done.length]).toEqual([1, 1, 1, 1, 1])
   })
 
+  it('lo hecho hoy se queda en Hoy, al final; lo de otros días pasa a Hechas', () => {
+    const g = groupTasks(
+      [
+        task({ id: 'hoy', done: true, doneAt: new Date(2026, 11, 16, 9), due: '2026-12-14' }),
+        task({ id: 'ayer', done: true, doneAt: new Date(2026, 11, 15, 9), due: '2026-12-15' }),
+        task({ id: 'pendiente', due: '2026-12-16' }),
+      ],
+      '2026-12-16',
+    )
+    expect(g.today.map((t) => t.id)).toEqual(['pendiente', 'hoy'])
+    expect(ids(g.done)).toEqual(['ayer'])
+  })
+
   it('el día de hoy incluye atrasadas y lo hecho hoy; los futuros, las repeticiones', () => {
     const today = '2026-12-16'
     const list = [

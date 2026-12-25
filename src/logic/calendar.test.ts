@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { CalendarEvent, Meal, Member, Task } from '../data/types'
+import type { CalendarEvent, Meal, Task } from '../data/types'
 import { monthDays, weekOf } from './dates'
-import { dayIndicators, eventColors, eventsForDay, eventsInScope, HOUSEHOLD_COLOR, occursOn, timeLabel } from './events'
-import { collectIngredients, findDish, parseIngredients, pastDishes } from './meals'
+import { dayIndicators, eventsForDay, eventsInScope, indicatorLabel, occursOn } from './events'
+import { collectIngredients, findDish, firstFreeMeal, mealId, mealsOfDay, parseIngredients, pastDishes } from './meals'
 
 const ev = (p: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: Math.random().toString(36).slice(2),
@@ -18,17 +18,6 @@ const ev = (p: Partial<CalendarEvent> = {}): CalendarEvent => ({
   note: '',
   ...p,
 })
-
-const member = (uid: string, color: string): Member => ({
-  uid,
-  role: 'member',
-  displayName: uid,
-  avatar: { kind: 'initials', value: uid[0] },
-  color,
-  note: '',
-  joinedAt: new Date(),
-})
-const members = [member('ana', '#E8C4B8'), member('bea', '#B8C9DC')]
 
 describe('cuándo cae un evento', () => {
   it('sin repetir, solo su día', () => {
@@ -84,22 +73,8 @@ describe('qué se ve', () => {
   })
 })
 
-describe('colores e indicadores', () => {
-  it('color de quien va, del dueño si es personal, del hogar si es de todos', () => {
-    expect(eventColors(ev({ who: ['bea', 'ana'] }), members)).toEqual(['#B8C9DC', '#E8C4B8'])
-    expect(eventColors(ev({ scope: 'personal', ownerId: 'ana' }), members)).toEqual(['#E8C4B8'])
-    expect(eventColors(ev(), members)).toEqual([HOUSEHOLD_COLOR])
-    // Alguien que ya no está: color del hogar.
-    expect(eventColors(ev({ who: ['carla'] }), members)).toEqual([HOUSEHOLD_COLOR])
-  })
-
-  it('texto de la hora', () => {
-    expect(timeLabel({ start: null, end: null })).toBe('Todo el día')
-    expect(timeLabel({ start: '17:30', end: null })).toBe('17:30')
-    expect(timeLabel({ start: '17:30', end: '18:15' })).toBe('17:30 – 18:15')
-  })
-
-  it('puntos por evento y tareas por día', () => {
+describe('indicadores', () => {
+  it('cuenta planes y tareas por día', () => {
     const task: Task = {
       id: 't',
       title: 'Basura',
@@ -117,11 +92,12 @@ describe('colores e indicadores', () => {
       lastDoneBy: null,
     }
     const events = [ev({ who: ['bea'] }), ev({ date: '2026-12-14', repeat: 'week' })]
-    const ind = dayIndicators([task], events, weekOf(new Date(2026, 11, 16)), '2026-12-16', members)
-    expect(ind['2026-12-16']).toEqual({ colors: ['#B8C9DC'], tasks: 0 })
-    expect(ind['2026-12-17']).toEqual({ colors: [], tasks: 1 })
-    expect(ind['2026-12-14']).toEqual({ colors: [HOUSEHOLD_COLOR], tasks: 0 })
+    const ind = dayIndicators([task], events, weekOf(new Date(2026, 11, 16)), '2026-12-16')
+    expect(ind['2026-12-16']).toEqual({ events: 1, tasks: 0 })
+    expect(ind['2026-12-17']).toEqual({ events: 0, tasks: 1 })
+    expect(ind['2026-12-14']).toEqual({ events: 1, tasks: 0 })
     expect(ind['2026-12-15']).toBeUndefined()
+    expect(indicatorLabel({ events: 2, tasks: 1 })).toBe('2 planes, 1 tarea')
   })
 
   it('el mes empieza en lunes y acaba en domingo', () => {
@@ -163,5 +139,22 @@ describe('menú', () => {
     expect(pastDishes(history).map((m) => m.dish)).toEqual(['lentejas', 'Pizza'])
     expect(findDish(history, 'LENTEJAS ')?.ingredients).toEqual(['lentejas', 'chorizo'])
     expect(findDish(history, '')).toBeUndefined()
+  })
+
+  it('el "+" propone el primer hueco libre y, si no queda ninguno, la primera comida', () => {
+    const days = ['2026-12-15', '2026-12-16']
+    const taken = new Set([mealId(days[0], 'lunch'), mealId(days[0], 'dinner'), mealId(days[1], 'lunch')])
+    expect(firstFreeMeal(days, (id) => taken.has(id))).toEqual({ date: days[1], slot: 'dinner' })
+    expect(firstFreeMeal(days, () => true)).toEqual({ date: days[0], slot: 'lunch' })
+  })
+
+  it('las comidas de un día salen con sus huecos en el hogar y solo las que cocino en Mío', () => {
+    const date = '2026-12-15'
+    const lunch = { id: mealId(date, 'lunch'), cook: 'ana' } as Meal
+    const dinner = { id: mealId(date, 'dinner'), cook: 'bea' } as Meal
+    const slots = (r: { slot: string }[]) => r.map((x) => x.slot)
+    expect(slots(mealsOfDay([lunch], date, { cook: null, gaps: true }))).toEqual(['lunch', 'dinner'])
+    expect(slots(mealsOfDay([lunch], date, { cook: null, gaps: false }))).toEqual(['lunch'])
+    expect(slots(mealsOfDay([lunch, dinner], date, { cook: 'ana', gaps: false }))).toEqual(['lunch'])
   })
 })

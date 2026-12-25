@@ -2,7 +2,7 @@ import { useToast } from '../components/Toast'
 import type { CalendarEvent, EventInput } from '../data/types'
 import { useActiveHousehold, useBackend } from './app'
 
-/** Acciones sobre eventos compartidas por Hoy y Calendario. */
+/** Acciones sobre eventos compartidas por Hoy y Agenda. */
 export function useEventActions() {
   const { events } = useBackend()
   const { household, me } = useActiveHousehold()

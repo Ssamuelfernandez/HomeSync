@@ -4,20 +4,36 @@
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
+  /* Fondos y texto */
   --color-ivory: #f4efe8;
-  --color-sand: #c9bdaf;
-  --color-sand-100: #ebe4da;
-  --color-sage: #6b7f6e;
-  --color-sage-300: #a7b8a7;
-  --color-sage-100: #d9e1d9;
-  --color-ink: #1f1f1d;
-  --color-muted: #8a857e;
-  --color-line: #e7e1d8;
-  --color-danger: #b5654f;
+  --color-track: #e9e2d7;
+  --color-ink: #22231f;
+  --color-soft: #5e594f;
+  --color-muted: #6e6960;
+  --color-faint: #8a8377;
+  --color-line: #eee8df;
+  --color-sand: #b9ae9f;
+  --color-dash: #cfc4b5;
 
-  --radius-card: 1.5rem;
-  --shadow-soft: 0 1px 2px rgb(60 50 40 / 0.04), 0 4px 16px rgb(60 50 40 / 0.06);
-  --shadow-float: 0 8px 30px rgb(60 50 40 / 0.14);
+  /* Único color fuerte: lo activo y lo principal */
+  --color-sage: #4f6453;
+  --color-sage-300: #a7b8a7;
+  --color-sage-100: #dfe7de;
+  --color-danger: #a34e39;
+
+  /* Cada clase de cosa, con su pastel (fondo) y su tono (icono). Las tareas usan el salvia. */
+  --color-plan: #4a6078;
+  --color-plan-100: #dce5ee;
+  --color-meal: #8a5640;
+  --color-meal-100: #f5e3d8;
+  --color-shop: #735c1f;
+  --color-shop-100: #f3e9cb;
+  --color-note: #665580;
+  --color-note-100: #e8e1f0;
+
+  --radius-card: 1.375rem;
+  --shadow-soft: 0 1px 2px rgb(60 50 40 / 0.04), 0 6px 20px rgb(60 50 40 / 0.05);
+  --shadow-float: 0 8px 28px rgb(60 50 40 / 0.13);
 }
 
 @layer base {
@@ -39,9 +55,26 @@
 }
 
 @utility pb-safe {
-  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+  padding-bottom: max(env(safe-area-inset-bottom), 1.125rem);
 }
 
 @utility pt-safe {
   padding-top: max(env(safe-area-inset-top), 1rem);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Agranda la zona que se toca (8 px arriba y abajo) sin cambiar lo que se ve. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
 }

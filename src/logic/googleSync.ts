@@ -174,16 +174,16 @@ export function googleEventsForDay(events: GoogleEvent[], key: string): GoogleEv
     .sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'es'))
 }
 
-/** Añade a los indicadores de las píldoras un punto por cada evento de Google (después de los de HomeSync). */
+/** Suma los eventos de Google a los indicadores de cada día. */
 export function withGoogleDots(indicators: Record<string, DayIndicator>, events: GoogleEvent[], days: Date[]): Record<string, DayIndicator> {
   if (!events.length) return indicators
   const out = { ...indicators }
   for (const d of days) {
     const key = dayKey(d)
-    const colors = googleEventsForDay(events, key).map((e) => e.color)
-    if (!colors.length) continue
-    const cur = out[key] ?? { colors: [], tasks: 0 }
-    out[key] = { ...cur, colors: [...cur.colors, ...colors] }
+    const n = googleEventsForDay(events, key).length
+    if (!n) continue
+    const cur = out[key] ?? { events: 0, tasks: 0 }
+    out[key] = { ...cur, events: cur.events + n }
   }
   return out
 }

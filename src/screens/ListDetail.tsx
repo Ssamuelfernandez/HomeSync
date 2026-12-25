@@ -1,13 +1,16 @@
-import { ChevronDown, ChevronLeft, Lock, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Lock, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { Avatar } from '../components/Avatar'
 import { Checkbox } from '../components/Checkbox'
+import { BackHeader } from '../components/Headers'
+import { InlineAdd } from '../components/InlineAdd'
 import { ListEditor } from '../components/ListEditor'
 import { Sheet, SheetAction } from '../components/Sheet'
 import { useToast } from '../components/Toast'
-import { Button, Card, inputClass, Spinner } from '../components/ui'
+import { Button, Card, inputClass, Loading, Progress, SectionTitle } from '../components/ui'
 import type { ListItem } from '../data/types'
-import { decideAdd, pendingLabel, splitItems } from '../logic/lists'
+import { decideAdd, listDetail, splitItems } from '../logic/lists'
 import { useActiveHousehold, useBackend, useScope } from '../state/app'
 import { useListItems, useLists } from '../state/content'
 import { Screen } from './AppLayout'
@@ -21,15 +24,11 @@ export function ListDetail() {
   const { showToggle } = useScope()
   const toast = useToast()
   const navigate = useNavigate()
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const [text, setText] = useState('')
   const [menu, setMenu] = useState(false)
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [itemMenu, setItemMenu] = useState<ListItem | null>(null)
   const [itemText, setItemText] = useState('')
-  const [showChecked, setShowChecked] = useState(true)
 
   const list = all?.find((l) => l.id === listId)
   const hid = household.id
@@ -43,25 +42,18 @@ export function ListDetail() {
   if (!list || !items) {
     return (
       <Screen>
-        <div className="mt-24 flex justify-center text-sage">
-          <Spinner />
-        </div>
+        <Loading />
       </Screen>
     )
   }
 
   const { pending, checked } = splitItems(items)
 
-  const add = (e: React.FormEvent) => {
-    e.preventDefault()
-    const value = text.trim()
-    if (!value) return
+  const add = (value: string) => {
     const d = decideAdd(items, value)
     if (d.kind === 'duplicate') toast('Ya está en la lista')
     else if (d.kind === 'recheck') void lists.updateItem(hid, list.id, d.id, { checked: false, checkedBy: null })
     else void lists.addItem(hid, list.id, me.uid, value)
-    setText('')
-    inputRef.current?.focus()
   }
 
   const toggle = (i: ListItem) =>
@@ -70,19 +62,20 @@ export function ListDetail() {
   const row = (i: ListItem) => {
     const by = shared ? members.find((m) => m.uid === i.addedBy) : null
     return (
-      <div key={i.id} className="flex items-center gap-1.5 py-1 pr-1 pl-2">
-        <Checkbox checked={i.checked} onChange={() => toggle(i)} label={i.checked ? `Devolver ${i.text}` : `Tachar ${i.text}`} size={24} />
-        <button onClick={() => toggle(i)} className="min-w-0 flex-1 py-2 text-left">
-          <span className={`block truncate text-[15px] ${i.checked ? 'text-muted line-through' : ''}`}>{i.text}</span>
+      <div key={i.id} className="flex min-h-[54px] items-center gap-1 pl-1.5">
+        <Checkbox checked={i.checked} onChange={() => toggle(i)} label={i.checked ? `Devolver ${i.text}` : `Tachar ${i.text}`} />
+        {/* En la tienda se toca toda la fila, no solo el círculo. */}
+        <button onClick={() => toggle(i)} tabIndex={-1} className="flex min-w-0 flex-1 items-center gap-3 self-stretch py-2 text-left">
+          <span className={`line-clamp-2 min-w-0 flex-1 text-[16px] leading-[22px] font-medium ${i.checked ? 'text-muted line-through' : ''}`}>{i.text}</span>
+          {by && <Avatar member={by} size={26} />}
         </button>
-        {by && <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: by.color }} title={`Lo apuntó ${by.displayName}`} />}
         <button
           aria-label={`Opciones de ${i.text}`}
           onClick={() => {
             setItemText(i.text)
             setItemMenu(i)
           }}
-          className="grid size-9 shrink-0 place-items-center rounded-full text-sand active:bg-ivory"
+          className="grid size-11 shrink-0 place-items-center rounded-full text-faint active:bg-ivory"
         >
           <MoreHorizontal size={18} />
         </button>
@@ -92,69 +85,59 @@ export function ListDetail() {
 
   return (
     <Screen>
-      <header className="flex items-center gap-1 pt-3">
-        <button aria-label="Volver" onClick={() => navigate('/listas')} className="-ml-2 grid size-10 place-items-center rounded-full active:bg-white">
-          <ChevronLeft size={22} />
-        </button>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h1 className="truncate text-[24px] leading-tight font-semibold tracking-tight">{list.name}</h1>
-            {list.scope === 'personal' && <Lock size={15} className="shrink-0 text-muted" aria-label="Solo tuya" />}
-          </div>
-          <p className="truncate text-[13px] text-muted">{[list.store, pendingLabel(pending.length)].filter(Boolean).join(' · ')}</p>
+      <BackHeader
+        fallback="/listas"
+        title={
+          <>
+            <span className="truncate">{list.name}</span>
+            {list.scope === 'personal' && showToggle && <Lock size={16} className="shrink-0 text-muted" aria-label="Solo tuya" />}
+          </>
+        }
+        detail={listDetail(list.store, pending.length, items.length)}
+        action={
+          <button aria-label="Opciones de la lista" onClick={() => setMenu(true)} className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full active:bg-track">
+            <MoreHorizontal size={22} />
+          </button>
+        }
+      />
+
+      {items.length > 0 && (
+        <div className="mt-3.5">
+          <Progress value={checked.length} total={items.length} label={`${checked.length} de ${items.length} cosas en el carro`} />
         </div>
-        <button aria-label="Opciones de la lista" onClick={() => setMenu(true)} className="grid size-10 place-items-center rounded-full active:bg-white">
-          <MoreHorizontal size={20} />
-        </button>
-      </header>
+      )}
 
-      <form onSubmit={add} className="sticky top-0 z-10 -mx-5 mt-4 flex gap-2 bg-ivory px-5 py-2">
-        <input
-          ref={inputRef}
-          className={inputClass}
-          placeholder="Apuntar algo…"
-          value={text}
-          maxLength={80}
-          onChange={(e) => setText(e.target.value)}
-          enterKeyHint="done"
-          aria-label="Nuevo artículo"
-        />
-        <button type="submit" aria-label="Añadir" disabled={!text.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-sage text-white disabled:bg-sage-300">
-          <Plus size={22} />
-        </button>
-      </form>
+      <div className="sticky top-0 z-10 -mx-5 bg-ivory px-5 pt-3.5 pb-2.5">
+        <InlineAdd placeholder="Añadir a la lista" label="Nuevo artículo" submitLabel="Añadir a la lista" maxLength={80} Icon={Plus} onAdd={add} />
+      </div>
 
-      {pending.length === 0 && checked.length === 0 ? (
-        <p className="mt-10 px-6 text-center text-[14px] text-muted">Lista vacía. Escribe arriba y pulsa Intro para ir apuntando.</p>
+      {items.length === 0 ? (
+        <p className="mt-8 px-6 text-center text-[15px] text-muted">Escribe arriba lo que haga falta y pulsa Intro para seguir apuntando.</p>
+      ) : pending.length > 0 ? (
+        <Card className="mt-1 divide-y divide-line">{pending.map(row)}</Card>
       ) : (
-        <>
-          {pending.length > 0 ? (
-            <Card className="mt-2 divide-y divide-line p-0">{pending.map(row)}</Card>
-          ) : (
-            <p className="mt-6 text-center text-[14px] text-muted">¡Todo comprado! 🎉</p>
-          )}
+        <p className="mt-5 text-center text-[16px] font-semibold text-sage">Todo comprado</p>
+      )}
 
-          {checked.length > 0 && (
-            <section className="mt-6">
-              <div className="mb-2 flex items-center justify-between px-1">
-                <button onClick={() => setShowChecked(!showChecked)} className="flex items-center gap-1 text-[15px] font-medium text-muted">
-                  En el carro ({checked.length})
-                  <ChevronDown size={17} className={`transition-transform ${showChecked ? '' : '-rotate-90'}`} />
-                </button>
-                <button
-                  onClick={() => {
-                    void lists.deleteItems(hid, list.id, checked.map((i) => i.id))
-                    toast('Lista limpia')
-                  }}
-                  className="rounded-full bg-white px-3 py-1 text-[13px] font-medium shadow-soft active:bg-sand-100"
-                >
-                  Vaciar
-                </button>
-              </div>
-              {showChecked && <Card className="divide-y divide-line p-0">{checked.map(row)}</Card>}
-            </section>
-          )}
-        </>
+      {checked.length > 0 && (
+        <section>
+          <SectionTitle
+            action={
+              <button
+                onClick={() => {
+                  void lists.deleteItems(hid, list.id, checked.map((i) => i.id))
+                  toast('Carro vacío')
+                }}
+                className="min-h-11 px-1 text-[14px] font-semibold text-sage"
+              >
+                Vaciar
+              </button>
+            }
+          >
+            En el carro
+          </SectionTitle>
+          <Card className="divide-y divide-line">{checked.map(row)}</Card>
+        </section>
       )}
 
       {/* Opciones de la lista */}
@@ -180,18 +163,18 @@ export function ListDetail() {
         </SheetAction>
       </Sheet>
 
-      <ListEditor
-        open={editing}
-        onClose={() => setEditing(false)}
-        list={list}
-        defaultScope={list.scope}
-        showScope={showToggle}
-        canChangeScope={list.ownerId === me.uid}
-        onSave={(input) => void lists.updateList(hid, list.id, input)}
-      />
+      {editing && (
+        <ListEditor
+          onClose={() => setEditing(false)}
+          list={list}
+          defaultScope={list.scope}
+          showScope={showToggle && list.ownerId === me.uid}
+          onSave={(input) => void lists.updateList(hid, list.id, input)}
+        />
+      )}
 
       <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title={`¿Borrar ${list.name}?`}>
-        <p className="mb-4 px-1 text-[14px] text-muted">
+        <p className="mb-4 px-1 text-[15px] text-muted">
           Se borrará con todo lo apuntado{list.scope === 'household' ? ', también para el resto del hogar' : ''}.
         </p>
         <div className="flex gap-2">
@@ -199,7 +182,8 @@ export function ListDetail() {
             Cancelar
           </Button>
           <Button
-            className="flex-1 !bg-danger"
+            variant="danger"
+            className="flex-1"
             onClick={() => {
               setConfirmDelete(false)
               navigate('/listas', { replace: true })
@@ -226,14 +210,14 @@ export function ListDetail() {
           >
             <input className={inputClass} value={itemText} maxLength={80} onChange={(e) => setItemText(e.target.value)} aria-label="Texto" />
             {shared && (
-              <p className="mt-2 px-1 text-[13px] text-muted">
+              <p className="mt-2 px-1 text-[14px] text-muted">
                 {itemMenu.addedBy === me.uid
                   ? 'Lo apuntaste tú'
                   : `Lo apuntó ${members.find((m) => m.uid === itemMenu.addedBy)?.displayName ?? 'alguien que ya no está'}`}
                 {itemMenu.checked && itemMenu.checkedBy
                   ? itemMenu.checkedBy === me.uid
-                    ? ' · lo tachaste tú'
-                    : ` · lo tachó ${members.find((m) => m.uid === itemMenu.checkedBy)?.displayName ?? 'alguien'}`
+                    ? ' y lo tachaste tú'
+                    : ` y lo tachó ${members.find((m) => m.uid === itemMenu.checkedBy)?.displayName ?? 'alguien'}`
                   : ''}
               </p>
             )}
