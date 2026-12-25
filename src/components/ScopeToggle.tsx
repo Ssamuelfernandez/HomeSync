@@ -1,29 +1,35 @@
-import { Home, User } from 'lucide-react'
+import { House, UserRound } from 'lucide-react'
+import type { Scope } from '../data/types'
 import { useScope } from '../state/app'
 
+const OPTIONS = [
+  { value: 'household', label: 'Hogar', Icon: House, hint: 'Ver lo del hogar' },
+  { value: 'personal', label: 'Mío', Icon: UserRound, hint: 'Ver solo lo mío' },
+] satisfies { value: Scope; label: string; Icon: typeof House; hint: string }[]
+
+/** Selector Hogar · Mío. Siempre arriba a la derecha; solo la opción activa lleva texto. */
 export function ScopeToggle() {
   const { scope, setScope, showToggle } = useScope()
   if (!showToggle) return null
-  const item = (value: typeof scope, label: string, Icon: typeof Home) => {
-    const active = scope === value
-    return (
-      <button
-        role="tab"
-        aria-selected={active}
-        onClick={() => setScope(value)}
-        className={`flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-[14px] font-medium transition-colors ${
-          active ? 'bg-ink text-white' : 'text-muted'
-        }`}
-      >
-        <Icon size={15} strokeWidth={2} />
-        {label}
-      </button>
-    )
-  }
   return (
-    <div role="tablist" aria-label="Ver" className="flex w-full max-w-60 rounded-full bg-white p-1 shadow-soft">
-      {item('household', 'Hogar', Home)}
-      {item('personal', 'Mío', User)}
+    <div role="group" aria-label="Qué ver" className="flex h-11 shrink-0 items-center rounded-full bg-track p-1">
+      {OPTIONS.map(({ value, label, Icon, hint }) => {
+        const active = scope === value
+        return (
+          <button
+            key={value}
+            aria-pressed={active}
+            aria-label={active ? label : hint}
+            onClick={() => setScope(value)}
+            className={`tap flex h-9 items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold ${
+              active ? 'bg-white pr-3.5 pl-2.5 text-ink max-[359px]:pr-3' : 'w-11 text-soft max-[359px]:w-9'
+            }`}
+          >
+            <Icon size={17} strokeWidth={2.1} className={active ? 'text-sage' : ''} />
+            {active && label}
+          </button>
+        )
+      })}
     </div>
   )
 }

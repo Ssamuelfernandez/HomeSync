@@ -4,12 +4,12 @@ import { Splash } from './components/ui'
 import { useHousehold, useSession } from './state/app'
 import { AppLayout } from './screens/AppLayout'
 import { CalendarScreen } from './screens/CalendarScreen'
-import { ComingSoon } from './screens/ComingSoon'
 import { HouseholdScreen } from './screens/HouseholdScreen'
 import { InviteScreen } from './screens/InviteScreen'
 import { ListDetail } from './screens/ListDetail'
 import { ListsScreen } from './screens/ListsScreen'
 import { MenuScreen } from './screens/MenuScreen'
+import { NotFound } from './screens/NotFound'
 import { NotesScreen } from './screens/NotesScreen'
 import { Onboarding } from './screens/Onboarding'
 import { ProfileScreen } from './screens/ProfileScreen'
@@ -45,7 +45,7 @@ const router = createBrowserRouter([
           { path: 'listas', element: <ListsScreen /> },
           { path: 'listas/notas', element: <NotesScreen /> },
           { path: 'listas/:listId', element: <ListDetail /> },
-          { path: '*', element: <ComingSoon title="Ups" text="Esta página no existe." /> },
+          { path: '*', element: <NotFound /> },
         ],
       },
     ],

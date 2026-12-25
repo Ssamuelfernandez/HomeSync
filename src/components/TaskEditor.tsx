@@ -1,31 +1,27 @@
-import { Trash2 } from 'lucide-react'
+import { CalendarDays, Repeat as RepeatIcon, Trash2, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import type { Member, Repeat, RepeatUnit, Scope, Task, TaskInput } from '../data/types'
 import { addDays } from '../logic/dates'
 import { agoLabel, dayKey } from '../logic/tasks'
 import { Avatar } from './Avatar'
-import { Chip, Switch } from './Checkbox'
+import { Chip, SwitchRow } from './Checkbox'
+import { PersonPicker } from './PersonPicker'
 import { Sheet } from './Sheet'
-import { Button, inputClass } from './ui'
+import { Button, Card, FormLabel, inputClass, titleInputClass } from './ui'
 
 type When = 'today' | 'tomorrow' | 'date' | 'none'
 
-const UNITS: { unit: RepeatUnit; label: string; plural: string }[] = [
-  { unit: 'day', label: 'Cada día', plural: 'días' },
-  { unit: 'week', label: 'Cada semana', plural: 'semanas' },
-  { unit: 'month', label: 'Cada mes', plural: 'meses' },
+const UNITS: { unit: RepeatUnit; label: string; one: string; many: string }[] = [
+  { unit: 'day', label: 'Diaria', one: 'día', many: 'días' },
+  { unit: 'week', label: 'Semanal', one: 'semana', many: 'semanas' },
+  { unit: 'month', label: 'Mensual', one: 'mes', many: 'meses' },
 ]
-
-function Label({ children }: { children: React.ReactNode }) {
-  return <p className="mt-5 mb-2 px-1 text-[13px] font-medium text-muted">{children}</p>
-}
 
 /**
  * Hoja para crear o editar una tarea. Solo el título es obligatorio;
  * todo lo demás (fecha, responsable, repetición, turnos) es opcional.
  */
 export function TaskEditor({
-  open,
   onClose,
   task,
   defaults,
@@ -35,10 +31,9 @@ export function TaskEditor({
   onSave,
   onDelete,
 }: {
-  open: boolean
   onClose: () => void
   /** Si viene, se edita; si no, se crea. */
-  task?: Task | null
+  task?: Task
   defaults: { due: string | null; scope: Scope }
   members: Member[]
   me: string
@@ -46,37 +41,6 @@ export function TaskEditor({
   showScope: boolean
   onSave: (input: TaskInput) => void
   onDelete?: () => void
-}) {
-  if (!open) return null
-  // Se monta de nuevo cada vez que se abre, así el estado parte de la tarea o de los valores por defecto.
-  return (
-    <Sheet open onClose={onClose} title={task ? 'Editar tarea' : 'Nueva tarea'}>
-      <EditorBody
-        key={task?.id ?? 'new'}
-        {...{ task, defaults, members, me, showScope, onSave, onDelete, onClose }}
-      />
-    </Sheet>
-  )
-}
-
-function EditorBody({
-  task,
-  defaults,
-  members,
-  me,
-  showScope,
-  onSave,
-  onDelete,
-  onClose,
-}: {
-  task?: Task | null
-  defaults: { due: string | null; scope: Scope }
-  members: Member[]
-  me: string
-  showScope: boolean
-  onSave: (input: TaskInput) => void
-  onDelete?: () => void
-  onClose: () => void
 }) {
   const [now] = useState(() => new Date())
   const today = dayKey(now)
@@ -96,6 +60,7 @@ function EditorBody({
 
   const shared = scope === 'household' && members.length > 1
   const lastBy = members.find((m) => m.uid === task?.lastDoneBy)
+  const canChangeScope = showScope && (!task || task.ownerId === me)
 
   const pickWhen = (w: When) => {
     setWhen(w)
@@ -134,150 +99,142 @@ function EditorBody({
     onClose()
   }
 
+  const unit = UNITS.find((u) => u.unit === repeat?.unit)
+
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (title.trim()) save()
-      }}
-    >
-      <input
-        className={inputClass}
-        placeholder="¿Qué hay que hacer?"
-        value={title}
-        maxLength={80}
-        onChange={(e) => setTitle(e.target.value)}
-        autoFocus={!task}
-        aria-label="Título"
-      />
-
-      <Label>Cuándo</Label>
-      <div className="flex flex-wrap gap-2">
-        <Chip active={when === 'today'} onClick={() => pickWhen('today')}>
-          Hoy
-        </Chip>
-        <Chip active={when === 'tomorrow'} onClick={() => pickWhen('tomorrow')}>
-          Mañana
-        </Chip>
-        <Chip active={when === 'date'} onClick={() => pickWhen('date')}>
-          Otro día
-        </Chip>
-        <Chip active={when === 'none'} onClick={() => pickWhen('none')}>
-          Sin prisa
-        </Chip>
-      </div>
-      {when === 'date' && (
+    <Sheet open onClose={onClose} title={task ? 'Editar tarea' : 'Nueva tarea'}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (title.trim()) save()
+        }}
+      >
         <input
-          type="date"
-          className={`${inputClass} mt-2`}
-          value={due ?? ''}
-          onChange={(e) => e.target.value && setDue(e.target.value)}
-          aria-label="Fecha"
+          className={titleInputClass}
+          placeholder="¿Qué hay que hacer?"
+          value={title}
+          maxLength={80}
+          onChange={(e) => setTitle(e.target.value)}
+          autoFocus={!task}
+          aria-label="Título"
         />
-      )}
 
-      <Label>Repetir</Label>
-      <div className="flex flex-wrap gap-2">
-        <Chip active={!repeat} onClick={() => setRepeat(null)}>
-          No
-        </Chip>
-        {UNITS.map((u) => (
-          <Chip key={u.unit} active={repeat?.unit === u.unit} onClick={() => setRepeat({ every: repeat?.every ?? 1, unit: u.unit })}>
-            {u.label}
+        <FormLabel icon={<CalendarDays size={18} />}>Cuándo</FormLabel>
+        <div className="flex flex-wrap gap-1.5">
+          <Chip active={when === 'today'} onClick={() => pickWhen('today')}>
+            Hoy
           </Chip>
-        ))}
-      </div>
-      {repeat && (
-        <div className="mt-2 flex items-center gap-2 px-1 text-[14px] text-muted">
-          Cada
+          <Chip active={when === 'tomorrow'} onClick={() => pickWhen('tomorrow')}>
+            Mañana
+          </Chip>
+          <Chip active={when === 'date'} onClick={() => pickWhen('date')}>
+            Otro día
+          </Chip>
+          <Chip active={when === 'none'} onClick={() => pickWhen('none')}>
+            Sin prisa
+          </Chip>
+        </div>
+        {when === 'date' && (
           <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={365}
-            value={repeat.every}
-            onChange={(e) => setRepeat({ ...repeat, every: Math.min(365, Math.max(1, Number(e.target.value) || 1)) })}
-            className="h-9 w-16 rounded-xl border border-line bg-white px-2 text-center text-[15px] text-ink"
-            aria-label="Cada cuántos"
+            type="date"
+            className={`${inputClass} mt-2.5`}
+            value={due ?? ''}
+            onChange={(e) => e.target.value && setDue(e.target.value)}
+            aria-label="Fecha"
           />
-          {UNITS.find((u) => u.unit === repeat.unit)?.[repeat.every === 1 ? 'label' : 'plural'].replace('Cada ', '')}
-        </div>
-      )}
+        )}
 
-      {shared && (
-        <>
-          <Label>Quién</Label>
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-            <Chip active={!assignee} onClick={() => setAssignee(null)}>
-              Cualquiera
+        {shared && (
+          <>
+            <FormLabel icon={<UserRound size={18} />}>Quién</FormLabel>
+            <PersonPicker members={members} me={me} selected={assignee ? [assignee] : []} onPick={setAssignee} none="Quien sea" onNone={() => setAssignee(null)} />
+          </>
+        )}
+
+        <FormLabel icon={<RepeatIcon size={18} />}>Se repite</FormLabel>
+        <div className="flex flex-wrap gap-1.5">
+          <Chip active={!repeat} onClick={() => setRepeat(null)}>
+            No
+          </Chip>
+          {UNITS.map((u) => (
+            <Chip key={u.unit} active={repeat?.unit === u.unit} onClick={() => setRepeat({ every: repeat?.every ?? 1, unit: u.unit })}>
+              {u.label}
             </Chip>
-            {members.map((m) => (
-              <Chip key={m.uid} active={assignee === m.uid} onClick={() => setAssignee(m.uid)}>
-                <Avatar member={m} size={22} />
-                {m.uid === me ? 'Yo' : m.displayName}
-              </Chip>
-            ))}
-          </div>
-
-          {repeat && (
-            <div className="mt-4 rounded-2xl bg-white p-3.5 shadow-soft">
-              <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-medium">Turnos</p>
-                  <p className="text-[12.5px] text-muted">Cada vez que se hace, pasa a la siguiente persona.</p>
-                </div>
-                <Switch checked={!!rotation} onChange={toggleRotation} label="Turnos" />
-              </div>
-              {rotation && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {members.map((m) => (
-                    <Chip key={m.uid} active={rotation.includes(m.uid)} onClick={() => toggleInRotation(m.uid)}>
-                      <Avatar member={m} size={22} />
-                      {m.uid === me ? 'Yo' : m.displayName}
-                    </Chip>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
-
-      {showScope && (!task || task.ownerId === me) && (
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-soft">
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-medium">Solo para mí</p>
-            <p className="text-[12.5px] text-muted">Nadie más del hogar la verá.</p>
-          </div>
-          <Switch
-            checked={scope === 'personal'}
-            onChange={(v) => setScope(v ? 'personal' : 'household')}
-            label="Solo para mí"
-          />
+          ))}
         </div>
-      )}
+        {repeat && unit && (
+          <div className="mt-2.5 flex items-center gap-2 px-1 text-[15px] text-muted">
+            Cada
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={365}
+              value={repeat.every}
+              onChange={(e) => setRepeat({ ...repeat, every: Math.min(365, Math.max(1, Number(e.target.value) || 1)) })}
+              className="h-11 w-16 rounded-2xl bg-white px-2 text-center text-[16px] font-semibold text-ink"
+              aria-label="Cada cuántos"
+            />
+            {repeat.every === 1 ? unit.one : unit.many}
+          </div>
+        )}
 
-      {task?.lastDoneAt && (
-        <p className="mt-4 px-1 text-[13px] text-muted">
-          Última vez {agoLabel(task.lastDoneAt)}
-          {lastBy ? ` por ${lastBy.uid === me ? 'ti' : lastBy.displayName}` : ''}.
-        </p>
-      )}
+        {((shared && repeat) || canChangeScope) && (
+          <Card className="mt-6 divide-y divide-line">
+            {shared && repeat && (
+              <div>
+                <SwitchRow title="Por turnos" text="Cada vez que se hace, le toca a otra persona." checked={!!rotation} onChange={toggleRotation} />
+                {rotation && (
+                  <div className="flex flex-wrap gap-1.5 px-4 pb-4">
+                    {members.map((m) => {
+                      const on = rotation.includes(m.uid)
+                      return (
+                        <button
+                          key={m.uid}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggleInRotation(m.uid)}
+                          className={`flex h-11 items-center gap-2 rounded-full pr-4 pl-2 text-[14px] font-semibold ${on ? 'bg-sage-100 text-sage' : 'bg-ivory text-muted'}`}
+                        >
+                          <span className={on ? '' : 'opacity-50'}>
+                            <Avatar member={m} size={28} />
+                          </span>
+                          {m.uid === me ? 'Yo' : m.displayName}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+            {canChangeScope && (
+              <SwitchRow title="Solo para mí" text="Nadie más del hogar la verá." checked={scope === 'personal'} onChange={(v) => setScope(v ? 'personal' : 'household')} />
+            )}
+          </Card>
+        )}
 
-      <Button type="submit" className="mt-5 w-full" disabled={!title.trim()}>
-        {task ? 'Guardar' : 'Añadir tarea'}
-      </Button>
-      {task && onDelete && (
-        <Button
-          type="button"
-          variant="ghost"
-          className="mt-2 w-full text-danger"
-          onClick={() => (confirmDelete ? (onDelete(), onClose()) : setConfirmDelete(true))}
-        >
-          <Trash2 size={17} />
-          {confirmDelete ? 'Toca otra vez para borrar' : 'Borrar tarea'}
+        {task?.lastDoneAt && (
+          <p className="mt-4 px-1 text-[14px] text-muted">
+            Última vez {agoLabel(task.lastDoneAt)}
+            {lastBy ? ` por ${lastBy.uid === me ? 'ti' : lastBy.displayName}` : ''}.
+          </p>
+        )}
+
+        <Button type="submit" className="mt-6 w-full" disabled={!title.trim()}>
+          Guardar tarea
         </Button>
-      )}
-    </form>
+        {onDelete && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="mt-1 w-full text-danger"
+            onClick={() => (confirmDelete ? (onDelete(), onClose()) : setConfirmDelete(true))}
+          >
+            <Trash2 size={18} />
+            {confirmDelete ? 'Toca otra vez para borrar' : 'Borrar tarea'}
+          </Button>
+        )}
+      </form>
+    </Sheet>
   )
 }

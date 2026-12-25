@@ -165,7 +165,7 @@ Esa **Hosting URL** es la dirección de tu HomeSync. Guárdala.
 
 1. Abre la dirección en el móvil, pulsa **Entrar con Google** y crea tu hogar.
 2. Instálala como app: en **iPhone**, desde Safari, botón Compartir → *Añadir a pantalla de inicio*; en **Android**, desde Chrome, menú ⋮ → *Instalar aplicación* (o *Añadir a pantalla de inicio*).
-3. Para invitar a los demás: **Hogar → Crear enlace de invitación** y compártelo por WhatsApp. El enlace dura 7 días.
+3. Para invitar a los demás: en **Hoy**, toca el nombre de tu hogar (arriba del todo), pulsa **Invitar a alguien** y comparte el enlace por WhatsApp. El enlace dura 7 días.
 
 ### Si algo falla
 

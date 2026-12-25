@@ -168,11 +168,11 @@ describe('leer de Google', () => {
     expect(googleEventsForDay([long], '2026-12-17')[0].start).toBeNull()
   })
 
-  it('añade puntos de color a las píldoras', () => {
+  it('suma los eventos de Google a los indicadores', () => {
     const e = fromGoogleApi({ id: '1', start: { date: '2026-12-16' } }, 'c', '#abcdef')!
     const days = weekOf(new Date(2026, 11, 16))
-    const out = withGoogleDots({ '2026-12-16': { colors: ['#111111'], tasks: 2 } }, [e], days)
-    expect(out['2026-12-16']).toEqual({ colors: ['#111111', '#abcdef'], tasks: 2 })
+    const out = withGoogleDots({ '2026-12-16': { events: 1, tasks: 2 } }, [e], days)
+    expect(out['2026-12-16']).toEqual({ events: 2, tasks: 2 })
     expect(out['2026-12-15']).toBeUndefined()
   })
 })

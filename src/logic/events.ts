@@ -1,9 +1,6 @@
-/** Lógica pura del calendario: cuándo cae un evento, qué se ve y con qué color. */
-import type { CalendarEvent, Member, Scope, Task } from '../data/types'
+/** Lógica pura del calendario: cuándo cae un evento y qué se ve cada día. */
+import type { CalendarEvent, Scope, Task } from '../data/types'
 import { dayKey, fromKey, pendingCountByDay } from './tasks'
-
-/** Verde del hogar, para lo que es de todos. */
-export const HOUSEHOLD_COLOR = '#A7B8A7'
 
 const daysInMonth = (y: number, m: number) => new Date(y, m + 1, 0).getDate()
 
@@ -42,52 +39,35 @@ export function eventsForDay(events: CalendarEvent[], key: string): CalendarEven
     .sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'es'))
 }
 
-/** Colores de un evento: el de cada persona que va, el del dueño si es personal o el del hogar si es de todos. */
-export function eventColors(ev: CalendarEvent, members: Member[]): string[] {
-  const colorOf = (uid: string) => members.find((m) => m.uid === uid)?.color
-  if (ev.scope === 'personal') return [colorOf(ev.ownerId) ?? HOUSEHOLD_COLOR]
-  const colors = ev.who.map(colorOf).filter((c): c is string => !!c)
-  return colors.length ? colors : [HOUSEHOLD_COLOR]
-}
-
-export function timeLabel(ev: Pick<CalendarEvent, 'start' | 'end'>): string {
-  if (!ev.start) return 'Todo el día'
-  return ev.end ? `${ev.start} – ${ev.end}` : ev.start
-}
-
 export interface DayIndicator {
-  /** Un color por evento (como mucho los primeros que quepan). */
-  colors: string[]
+  /** Planes ese día. */
+  events: number
   /** Tareas pendientes ese día. */
   tasks: number
 }
 
-/** Indicadores de las píldoras: puntos de color por evento y cuántas tareas hay. */
-export function dayIndicators(
-  tasks: Task[],
-  events: CalendarEvent[],
-  days: Date[],
-  today: string,
-  members: Member[],
-): Record<string, DayIndicator> {
+/** Qué hay cada día, para los puntos del calendario. */
+export function dayIndicators(tasks: Task[], events: CalendarEvent[], days: Date[], today: string): Record<string, DayIndicator> {
   const taskCounts = pendingCountByDay(tasks, days, today)
   const out: Record<string, DayIndicator> = {}
   for (const d of days) {
     const key = dayKey(d)
-    // Un punto por evento, con el color de su primera persona.
-    const colors = eventsForDay(events, key).map((e) => eventColors(e, members)[0])
-    const n = taskCounts[key] ?? 0
-    if (colors.length || n) out[key] = { colors, tasks: n }
+    const n = eventsForDay(events, key).length
+    const t = taskCounts[key] ?? 0
+    if (n || t) out[key] = { events: n, tasks: t }
   }
   return out
 }
 
-/** Texto para lectores de pantalla: "2 eventos, 1 tarea". */
+export function planCount(n: number): string {
+  return n === 1 ? '1 plan' : `${n} planes`
+}
+
+/** Texto para lectores de pantalla: "2 planes, 1 tarea". */
 export function indicatorLabel(indicator?: DayIndicator): string {
   if (!indicator) return ''
   const parts: string[] = []
-  const e = indicator.colors.length
-  if (e) parts.push(e === 1 ? '1 evento' : `${e} eventos`)
+  if (indicator.events) parts.push(planCount(indicator.events))
   if (indicator.tasks) parts.push(indicator.tasks === 1 ? '1 tarea' : `${indicator.tasks} tareas`)
   return parts.join(', ')
 }

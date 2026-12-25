@@ -31,9 +31,17 @@ export function splitItems(items: ListItem[]): { pending: ListItem[]; checked: L
   }
 }
 
-export function pendingLabel(n: number): string {
-  if (n === 0) return 'Todo comprado'
-  return n === 1 ? '1 pendiente' : `${n} pendientes`
+/** "falta 1 cosa", "faltan 4 cosas" o "todo comprado". */
+export function missingLabel(pending: number, total: number): string {
+  if (total === 0) return 'lista vacía'
+  if (pending === 0) return 'todo comprado'
+  return pending === 1 ? 'falta 1 cosa' : `faltan ${pending} cosas`
+}
+
+/** Une la tienda y el estado en una frase: "Mercado, faltan 4 cosas". */
+export function listDetail(store: string, pending: number, total: number): string {
+  const text = [store, missingLabel(pending, total)].filter(Boolean).join(', ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export { listsInScope } from './listScope'

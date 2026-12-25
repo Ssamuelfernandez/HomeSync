@@ -34,6 +34,20 @@ export function useListItems(listId: string | null): ListItem[] | undefined {
   return useWatched(listId ? `${household.id}/${listId}` : null, (set) => lists.watchItems(household.id, listId!, set))
 }
 
+/** Lo que hay en varias listas a la vez, por id. Las que aún no han cargado no salen. */
+export function useItemsByList(listIds: string[]): Record<string, ListItem[]> {
+  const { lists } = useBackend()
+  const { household } = useActiveHousehold()
+  const [byList, setByList] = useState<Record<string, ListItem[]>>({})
+  const key = listIds.join('/')
+  useEffect(() => {
+    const ids = key ? key.split('/') : []
+    const offs = ids.map((id) => lists.watchItems(household.id, id, (items) => setByList((cur) => ({ ...cur, [id]: items }))))
+    return () => offs.forEach((off) => off())
+  }, [lists, household.id, key])
+  return byList
+}
+
 /** Eventos del hogar y mis personales. undefined mientras carga. */
 export function useEvents(): CalendarEvent[] | undefined {
   const { events } = useBackend()

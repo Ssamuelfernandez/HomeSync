@@ -11,10 +11,7 @@ export function useNoteActions() {
 
   const save = (input: NoteInput, note?: Note | null) => {
     if (note) void notes.updateNote(hid, note.id, input)
-    else {
-      void notes.createNote(hid, me.uid, input)
-      toast('Nota guardada')
-    }
+    else void notes.createNote(hid, me.uid, input)
   }
 
   const togglePin = (note: Note) => {

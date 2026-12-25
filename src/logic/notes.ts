@@ -4,18 +4,29 @@ import { addDays, isSameDay } from './dates'
 
 /** Colores de nota: fondo suave y borde, en la paleta de la app. */
 export const NOTE_COLORS: { value: NoteColor; label: string; bg: string; ring: string }[] = [
-  { value: 'plain', label: 'Blanco', bg: '#FFFFFF', ring: '#E7E1D8' },
-  { value: 'sage', label: 'Salvia', bg: '#E4EAE3', ring: '#A7B8A7' },
-  { value: 'sand', label: 'Arena', bg: '#EFE7DC', ring: '#C9BDAF' },
-  { value: 'rose', label: 'Rosa', bg: '#F5E3DF', ring: '#E2B9AE' },
-  { value: 'sky', label: 'Cielo', bg: '#E1E9F0', ring: '#AFC3D3' },
-  { value: 'butter', label: 'Mantequilla', bg: '#F6EED3', ring: '#E1CF92' },
+  { value: 'plain', label: 'Blanco', bg: '#FFFFFF', ring: '#E9E2D7' },
+  { value: 'sage', label: 'Salvia', bg: '#DFE7DE', ring: '#A7B8A7' },
+  { value: 'sand', label: 'Arena', bg: '#E8DED0', ring: '#C9BDAF' },
+  { value: 'rose', label: 'Melocotón', bg: '#F5E3D8', ring: '#E2B9AE' },
+  { value: 'sky', label: 'Cielo', bg: '#DCE5EE', ring: '#AFC3D3' },
+  { value: 'butter', label: 'Mantequilla', bg: '#F3E9CB', ring: '#E1CF92' },
 ]
 
 export const NOTE_MAX = 500
 
 export function noteColor(c: NoteColor) {
   return NOTE_COLORS.find((x) => x.value === c) ?? NOTE_COLORS[0]
+}
+
+/**
+ * Si la nota tiene varias líneas y la primera es corta, hace de título.
+ * Así "Wifi" se encuentra de un vistazo sin pedir un título aparte.
+ */
+export function splitNote(text: string): { title: string | null; body: string } {
+  const i = text.indexOf('\n')
+  const first = text.slice(0, i).trim()
+  if (i < 0 || !first || first.length > 60) return { title: null, body: text }
+  return { title: first, body: text.slice(i + 1).trimStart() }
 }
 
 /** Notas según el selector Hogar · Mío. Si vives solo, todas las que ves. */

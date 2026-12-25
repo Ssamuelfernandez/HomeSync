@@ -1,12 +1,8 @@
-import { RefreshCw } from 'lucide-react'
+import { CalendarSync, Eye, RefreshCw } from 'lucide-react'
 import { useGoogleCalendar } from '../state/google'
-import { Chip, Switch } from './Checkbox'
+import { Chip, SwitchRow } from './Checkbox'
 import { Sheet } from './Sheet'
-import { Button, Card, Spinner } from './ui'
-
-function Label({ children }: { children: React.ReactNode }) {
-  return <p className="mt-5 mb-2 px-1 text-[13px] font-medium text-muted">{children}</p>
-}
+import { Button, Card, FormLabel, Spinner } from './ui'
 
 function ago(iso: string, now = Date.now()): string {
   const min = Math.round((now - new Date(iso).getTime()) / 60_000)
@@ -36,13 +32,13 @@ export function GoogleCalendarSheet({ open, onClose }: { open: boolean; onClose:
     <Sheet open={open} onClose={onClose} title="Google Calendar">
       {!linked ? (
         <>
-          <Card className="space-y-2 text-[14px] leading-relaxed">
+          <Card className="space-y-2 p-4 text-[15px] leading-relaxed">
             <p>Conecta tu cuenta de Google para:</p>
             <ul className="list-disc space-y-1 pl-5 text-muted">
               <li>Ver tus eventos de Google (trabajo, médico…) junto a los de casa.</li>
               <li>Copiar los planes de HomeSync a tu Google Calendar, con sus avisos en el móvil.</li>
             </ul>
-            <p className="text-[12.5px] text-muted">Tus eventos de Google solo los ves tú. HomeSync no los guarda.</p>
+            <p className="text-[13px] text-muted">Tus eventos de Google solo los ves tú. HomeSync no los guarda.</p>
           </Card>
           <Button className="mt-4 w-full" onClick={() => void g.connect()} disabled={g.status === 'connecting'}>
             {g.status === 'connecting' && <Spinner />}
@@ -52,33 +48,35 @@ export function GoogleCalendarSheet({ open, onClose }: { open: boolean; onClose:
       ) : (
         <>
           {g.status === 'expired' && (
-            <Card className="mb-1 flex items-center gap-3 bg-sage-100">
-              <p className="min-w-0 flex-1 text-[13.5px]">Por seguridad, el permiso de Google dura una hora. Renuévalo para seguir viendo y copiando.</p>
-              <Button className="h-10 shrink-0 px-4 text-[14px]" onClick={() => void g.connect()}>
+            <div className="flex items-center gap-3 rounded-card bg-plan-100 p-4">
+              <p className="min-w-0 flex-1 text-[14px] leading-snug">Por seguridad, el permiso de Google dura una hora. Renuévalo para seguir viendo y copiando.</p>
+              <Button size="sm" className="shrink-0" onClick={() => void g.connect()}>
                 Renovar
               </Button>
-            </Card>
+            </div>
           )}
 
-          <Label>Ver en HomeSync</Label>
+          <FormLabel icon={<Eye size={18} />}>Ver en HomeSync</FormLabel>
           {calendars === undefined ? (
-            <Card className="flex justify-center text-sage">
+            <Card className="flex justify-center p-4 text-sage">
               <Spinner />
             </Card>
           ) : (
-            <Card className="divide-y divide-line p-0">
+            <Card className="divide-y divide-line">
               {calendars.map((c) => (
-                <div key={c.id} className="flex items-center gap-3 px-4 py-3">
-                  <span className="size-3 shrink-0 rounded-full" style={{ background: c.color }} />
-                  <span className="min-w-0 flex-1 truncate text-[15px]">{c.name}</span>
-                  <Switch checked={shownIds.has(c.id)} onChange={(on) => toggleShown(c.id, on)} label={`Ver ${c.name}`} />
-                </div>
+                <SwitchRow
+                  key={c.id}
+                  title={c.name}
+                  dot={c.color}
+                  checked={shownIds.has(c.id)}
+                  onChange={(on) => toggleShown(c.id, on)}
+                />
               ))}
             </Card>
           )}
 
-          <Label>Copiar los planes de HomeSync a</Label>
-          <div className="-mx-1 flex flex-wrap gap-2 px-1">
+          <FormLabel icon={<CalendarSync size={18} />}>Copiar los planes de HomeSync a</FormLabel>
+          <div className="flex flex-wrap gap-1.5">
             <Chip active={!settings.pushTo} onClick={() => void g.setPushTo(null)}>
               No copiar
             </Chip>
@@ -91,20 +89,17 @@ export function GoogleCalendarSheet({ open, onClose }: { open: boolean; onClose:
           </div>
 
           {settings.pushTo && (
-            <Card className="mt-3 space-y-3">
-              <div className="flex items-center gap-3">
-                <span className="min-w-0 flex-1 text-[14.5px]">Incluir mis planes personales</span>
-                <Switch checked={settings.includePersonal} onChange={(v) => g.setSettings({ includePersonal: v })} label="Incluir mis planes personales" />
-              </div>
-              <div className="flex items-center gap-3 border-t border-line pt-3">
-                <p className="min-w-0 flex-1 text-[13px] text-muted" aria-live="polite">
+            <Card className="mt-3 divide-y divide-line">
+              <SwitchRow title="Incluir mis planes personales" checked={settings.includePersonal} onChange={(v) => g.setSettings({ includePersonal: v })} />
+              <div className="flex items-center gap-3 py-2 pr-2 pl-4">
+                <p className="min-w-0 flex-1 text-[14px] text-muted" aria-live="polite">
                   {g.syncing
                     ? 'Copiando…'
                     : settings.lastSync
-                      ? `${settings.lastCount === 1 ? '1 plan copiado' : `${settings.lastCount} planes copiados`} · ${ago(settings.lastSync)}`
+                      ? `${settings.lastCount === 1 ? '1 plan copiado' : `${settings.lastCount} planes copiados`} ${ago(settings.lastSync)}`
                       : 'Aún no se ha copiado nada'}
                 </p>
-                <Button variant="secondary" className="h-10 shrink-0 px-4 text-[14px]" onClick={() => void g.syncNow()} disabled={g.syncing || g.status !== 'connected'}>
+                <Button variant="ghost" size="sm" className="shrink-0 text-sage" onClick={() => void g.syncNow()} disabled={g.syncing || g.status !== 'connected'}>
                   <RefreshCw size={15} className={g.syncing ? 'animate-spin' : ''} />
                   Copiar ahora
                 </Button>
@@ -112,7 +107,7 @@ export function GoogleCalendarSheet({ open, onClose }: { open: boolean; onClose:
             </Card>
           )}
 
-          <p className="mt-3 px-1 text-[12px] leading-relaxed text-muted">
+          <p className="mt-3 px-1 text-[13px] leading-relaxed text-muted">
             La copia va en un solo sentido y se hace con la app abierta. Lo que cambies en Google no vuelve a HomeSync: edita los planes aquí. Si dejas de copiar, se borran las copias que hiciste.
           </p>
 
@@ -122,7 +117,7 @@ export function GoogleCalendarSheet({ open, onClose }: { open: boolean; onClose:
         </>
       )}
       {g.error && (
-        <p role="alert" className="mt-3 px-1 text-[13px] text-danger">
+        <p role="alert" className="mt-3 px-1 text-[14px] text-danger">
           {g.error}
         </p>
       )}

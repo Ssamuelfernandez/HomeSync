@@ -1,67 +1,49 @@
-import { Trash2, X } from 'lucide-react'
+import { CalendarDays, Carrot, ChefHat, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Meal, MealInput, MealSlot, Member } from '../data/types'
-import { findDish, parseIngredients, pastDishes, slotLabel, uniqueIngredients } from '../logic/meals'
-import { fromKey } from '../logic/tasks'
-import { Avatar } from './Avatar'
+import { findDish, parseIngredients, pastDishes, SLOTS, slotLabel, uniqueIngredients } from '../logic/meals'
+import { dayKey, dueLabel, fromKey } from '../logic/tasks'
 import { Chip } from './Checkbox'
+import { PersonPicker } from './PersonPicker'
 import { Sheet } from './Sheet'
-import { Button, inputClass } from './ui'
+import { Button, FormLabel, inputClass, titleInputClass } from './ui'
 
-function Label({ children }: { children: React.ReactNode }) {
-  return <p className="mt-5 mb-2 px-1 text-[13px] font-medium text-muted">{children}</p>
+interface Target {
+  date: string
+  slot: MealSlot
 }
 
-/** Hoja para decidir el plato de una comida. Solo el nombre es obligatorio. */
-export function MealEditor({
-  target,
-  onClose,
-  meal,
-  history,
-  members,
-  me,
-  onSave,
-  onDelete,
-}: {
-  /** Día y momento que se edita; null = cerrado. */
-  target: { date: string; slot: MealSlot } | null
-  onClose: () => void
+interface Props {
+  /** Día y comida que se está decidiendo. */
+  target: Target
+  /** Días entre los que elegir, si se abre desde el "+". Sin ellos, el día viene dado. */
+  days?: string[]
+  onTarget: (target: Target) => void
+  /** Lo que ya hay en ese hueco. */
   meal?: Meal
   /** Comidas de semanas anteriores, para sugerir platos. */
   history: Meal[]
   members: Member[]
   me: string
+  onClose: () => void
   onSave: (input: MealInput) => void
-  onDelete?: () => void
-}) {
-  if (!target) return null
+  onDelete: () => void
+}
+
+/** Hoja para decidir el plato de una comida. Solo el nombre es obligatorio. */
+export function MealEditor(props: Props) {
+  const { target, days, onClose } = props
   const day = fromKey(target.date).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })
   return (
-    <Sheet open onClose={onClose} title={`${slotLabel(target.slot)} del ${day}`}>
-      <Body key={meal?.id ?? target.date + target.slot} {...{ target, meal, history, members, me, onSave, onDelete, onClose }} />
+    <Sheet open onClose={onClose} title={days ? 'Nuevo plato' : `${slotLabel(target.slot)} del ${day}`}>
+      <Body {...props} />
     </Sheet>
   )
 }
 
-function Body({
-  target,
-  meal,
-  history,
-  members,
-  me,
-  onSave,
-  onDelete,
-  onClose,
-}: {
-  target: { date: string; slot: MealSlot }
-  meal?: Meal
-  history: Meal[]
-  members: Member[]
-  me: string
-  onSave: (input: MealInput) => void
-  onDelete?: () => void
-  onClose: () => void
-}) {
+function Body({ target, days, onTarget, meal: current, history, members, me, onClose, onSave, onDelete }: Props) {
+  // Desde el "+" se escribe un plato nuevo; desde el menú se edita el que hay.
+  const meal = days ? undefined : current
   const [dish, setDish] = useState(meal?.dish ?? '')
   const [ingredients, setIngredients] = useState<string[]>(meal?.ingredients ?? [])
   const [draft, setDraft] = useState('')
@@ -99,8 +81,8 @@ function Body({
       }}
     >
       <input
-        className={inputClass}
-        placeholder="Lentejas, pasta, pizza casera…"
+        className={titleInputClass}
+        placeholder="Lentejas, pasta, pizza…"
         value={dish}
         maxLength={80}
         onChange={(e) => onDish(e.target.value)}
@@ -114,7 +96,7 @@ function Body({
         ))}
       </datalist>
       {!meal && dishes.length > 0 && !dish && (
-        <div className="-mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1">
+        <div className="no-scrollbar -mx-5 mt-2.5 flex gap-1.5 overflow-x-auto px-5">
           {dishes.slice(0, 8).map((m) => (
             <Chip key={m.id} active={false} onClick={() => onDish(m.dish)}>
               {m.dish}
@@ -123,19 +105,42 @@ function Body({
         </div>
       )}
 
-      <Label>Ingredientes (opcional)</Label>
+      {days && (
+        <>
+          <FormLabel icon={<CalendarDays size={18} />}>Cuándo</FormLabel>
+          <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
+            {days.map((date) => (
+              <Chip key={date} active={date === target.date} onClick={() => onTarget({ ...target, date })}>
+                {dueLabel(date, dayKey(new Date()))}
+              </Chip>
+            ))}
+          </div>
+          <div className="mt-1.5 flex gap-1.5">
+            {SLOTS.map(({ slot, label }) => (
+              <Chip key={slot} active={slot === target.slot} onClick={() => onTarget({ ...target, slot })}>
+                {label}
+              </Chip>
+            ))}
+          </div>
+          {current && <p className="mt-2 px-1 text-[14px] text-danger">Ya hay {current.dish}. Si guardas, lo cambias por este plato.</p>}
+        </>
+      )}
+
+      {members.length > 1 && (
+        <>
+          <FormLabel icon={<ChefHat size={18} />}>Quién cocina</FormLabel>
+          <PersonPicker members={members} me={me} selected={cook ? [cook] : []} onPick={setCook} none="Quien sea" onNone={() => setCook(null)} />
+        </>
+      )}
+
+      <FormLabel icon={<Carrot size={18} />}>Ingredientes</FormLabel>
       {ingredients.length > 0 && (
-        <div className="mb-2 flex flex-wrap gap-1.5">
+        <div className="mb-2.5 flex flex-wrap gap-1.5">
           {ingredients.map((i) => (
-            <span key={i} className="inline-flex h-8 items-center gap-1 rounded-full bg-white pr-1 pl-3 text-[14px] shadow-soft">
+            <span key={i} className="inline-flex h-11 items-center rounded-full bg-white pl-4 text-[15px] font-medium">
               {i}
-              <button
-                type="button"
-                aria-label={`Quitar ${i}`}
-                onClick={() => setIngredients((cur) => cur.filter((x) => x !== i))}
-                className="grid size-6 place-items-center rounded-full text-muted active:bg-sand-100"
-              >
-                <X size={14} />
+              <button type="button" aria-label={`Quitar ${i}`} onClick={() => setIngredients((cur) => cur.filter((x) => x !== i))} className="grid size-11 place-items-center rounded-full text-muted">
+                <X size={16} />
               </button>
             </span>
           ))}
@@ -143,7 +148,7 @@ function Body({
       )}
       <input
         className={inputClass}
-        placeholder="Escribe y pulsa Intro (o sepáralos con comas)"
+        placeholder="Huevos, patatas, cebolla…"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -153,41 +158,26 @@ function Body({
           }
         }}
         onBlur={addDraft}
-        aria-label="Añadir ingrediente"
+        aria-label="Añadir ingredientes (opcional)"
       />
-      {suggested && <p className="mt-1 px-1 text-[12.5px] text-muted">Ingredientes de la última vez que hicisteis {suggested}.</p>}
+      <p className="mt-1.5 px-1 text-[13px] leading-snug text-muted">
+        {suggested ? `Los de la última vez que hicisteis ${suggested}.` : 'Opcional. Sepáralos con comas; luego los pasas a la compra con un toque.'}
+      </p>
 
-      {members.length > 1 && (
-        <>
-          <Label>Quién cocina (opcional)</Label>
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
-            <Chip active={!cook} onClick={() => setCook(null)}>
-              Sin decidir
-            </Chip>
-            {members.map((m) => (
-              <Chip key={m.uid} active={cook === m.uid} onClick={() => setCook(m.uid)}>
-                <Avatar member={m} size={22} />
-                {m.uid === me ? 'Yo' : m.displayName}
-              </Chip>
-            ))}
-          </div>
-        </>
-      )}
-
-      <Button type="submit" className="mt-5 w-full" disabled={!dish.trim()}>
-        Guardar
+      <Button type="submit" className="mt-6 w-full" disabled={!dish.trim()}>
+        Guardar plato
       </Button>
-      {meal && onDelete && (
+      {meal && (
         <Button
           type="button"
           variant="ghost"
-          className="mt-2 w-full text-danger"
+          className="mt-1 w-full text-danger"
           onClick={() => {
             onDelete()
             onClose()
           }}
         >
-          <Trash2 size={17} />
+          <Trash2 size={18} />
           Quitar del menú
         </Button>
       )}

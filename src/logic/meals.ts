@@ -11,6 +11,22 @@ export const slotLabel = (slot: MealSlot) => SLOTS.find((s) => s.slot === slot)!
 
 export const mealId = (date: string, slot: MealSlot) => `${date}_${slot}`
 
+/**
+ * Comida y cena de un día. Con `cook`, solo las que cocina esa persona (vista Mío);
+ * con `gaps`, también los huecos por decidir.
+ */
+export function mealsOfDay(meals: Meal[], date: string, { cook, gaps }: { cook: string | null; gaps: boolean }): { slot: MealSlot; meal: Meal | null }[] {
+  return SLOTS.map(({ slot }) => ({ slot, meal: meals.find((m) => m.id === mealId(date, slot)) ?? null })).filter(
+    ({ meal }) => (meal ? !cook || meal.cook === cook : gaps),
+  )
+}
+
+/** El primer hueco del menú entre `days`; si está todo decidido, la primera comida. */
+export function firstFreeMeal(days: string[], taken: (id: string) => boolean): { date: string; slot: MealSlot } {
+  for (const date of days) for (const { slot } of SLOTS) if (!taken(mealId(date, slot))) return { date, slot }
+  return { date: days[0], slot: SLOTS[0].slot }
+}
+
 /** "tomate, cebolla\najo" → ["tomate", "cebolla", "ajo"], sin vacíos ni repetidos. */
 export function parseIngredients(text: string): string[] {
   return uniqueIngredients(text.split(/[,\n;]/))

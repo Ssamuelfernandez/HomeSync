@@ -8,7 +8,7 @@ import { useActiveHousehold, useBackend } from '../state/app'
 import { Checkbox, Chip } from './Checkbox'
 import { Sheet } from './Sheet'
 import { useToast } from './Toast'
-import { Button } from './ui'
+import { Button, Card, FormLabel } from './ui'
 
 /** Pasar los ingredientes del menú a una lista de la compra, quitando lo que ya hay en casa. */
 export function IngredientsToList({
@@ -41,13 +41,13 @@ function Body({ ingredients, lists, onClose }: { ingredients: Ingredient[]; list
   const target = lists.find((l) => l.id === listId)
 
   if (ingredients.length === 0) {
-    return <p className="px-1 pb-2 text-[14px] text-muted">Los platos de esta semana no tienen ingredientes apuntados. Añádelos al editar cada plato.</p>
+    return <p className="px-1 pb-2 text-[15px] text-muted">Los platos de esta semana no tienen ingredientes apuntados. Añádelos al editar cada plato.</p>
   }
 
   if (lists.length === 0) {
     return (
       <div className="px-1 pb-2">
-        <p className="text-[14px] text-muted">Primero crea una lista de la compra.</p>
+        <p className="text-[15px] text-muted">Primero crea una lista de la compra.</p>
         <Link to="/listas" className="mt-3 inline-flex items-center gap-2 text-[14px] font-medium text-sage">
           <ShoppingBasket size={16} />
           Ir a Listas
@@ -93,26 +93,26 @@ function Body({ ingredients, lists, onClose }: { ingredients: Ingredient[]; list
 
   return (
     <div>
-      <p className="mb-2 px-1 text-[13px] text-muted">Desmarca lo que ya tienes en casa.</p>
-      <div className="divide-y divide-line rounded-card bg-white shadow-soft">
+      <p className="mb-3 px-1 text-[15px] text-muted">Desmarca lo que ya tienes en casa.</p>
+      <Card className="divide-y divide-line">
         {ingredients.map((i) => {
           const on = !off.has(i.text)
           return (
-            <div key={i.text} role="button" tabIndex={0} onClick={() => toggle(i.text)} className="flex items-center gap-2 px-2.5 py-1.5">
-              <Checkbox checked={on} onChange={() => toggle(i.text)} label={i.text} size={22} />
-              <span className="min-w-0 flex-1">
-                <span className={`block truncate text-[15px] ${on ? '' : 'text-muted line-through'}`}>{i.text}</span>
-                <span className="block truncate text-[12px] text-muted">{i.dishes.join(', ')}</span>
-              </span>
+            <div key={i.text} className="flex min-h-[54px] items-center gap-1 pr-3.5 pl-1.5">
+              <Checkbox checked={on} onChange={() => toggle(i.text)} label={i.text} />
+              <button type="button" tabIndex={-1} onClick={() => toggle(i.text)} className="min-w-0 flex-1 self-stretch py-1.5 text-left">
+                <span className={`block truncate text-[16px] leading-[21px] font-medium ${on ? '' : 'text-muted line-through'}`}>{i.text}</span>
+                <span className="block truncate text-[13px] leading-[18px] text-muted">{i.dishes.join(', ')}</span>
+              </button>
             </div>
           )
         })}
-      </div>
+      </Card>
 
       {lists.length > 1 && (
         <>
-          <p className="mt-4 mb-2 px-1 text-[13px] font-medium text-muted">A qué lista</p>
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
+          <FormLabel icon={<ShoppingBasket size={18} />}>A qué lista</FormLabel>
+          <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5">
             {lists.map((l) => (
               <Chip key={l.id} active={l.id === listId} onClick={() => setListId(l.id)}>
                 {l.name}
@@ -122,9 +122,8 @@ function Body({ ingredients, lists, onClose }: { ingredients: Ingredient[]; list
         </>
       )}
 
-      <Button className="mt-4 w-full" disabled={chosen.length === 0} onClick={submit}>
-        <ShoppingBasket size={18} />
-        Apuntar {chosen.length} en {target?.name}
+      <Button className="mt-6 w-full" disabled={chosen.length === 0} onClick={submit}>
+        Añadir {chosen.length} a {target?.name}
       </Button>
     </div>
   )

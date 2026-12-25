@@ -1,6 +1,6 @@
 # Constitución de HomeSync
 
-HomeSync es una app web para organizar el hogar: tareas, calendario, listas de la compra, menú semanal y notas. Es un proyecto personal y de código abierto, pensado para hogares que quieren organizarse sin depender de un servicio de terceros. No es un producto comercial.
+HomeSync es una app web para organizar el hogar: tareas, agenda, listas de la compra, menú semanal y notas. Es un proyecto personal y de código abierto, pensado para hogares que quieren organizarse sin depender de un servicio de terceros. No es un producto comercial.
 
 ## Principios
 
@@ -28,10 +28,13 @@ Es una PWA instalable desde el navegador; no hay APK ni app nativa. Se diseña p
 ### VIII. Estilo tranquilo
 Estética minimalista y neutra en tonos pastel:
 - Fondo marfil/arena (`#F4EFE8`, `#C9BDAF`), tarjetas blancas redondeadas.
-- Acento verde salvia (`#6B7F6E`, `#A7B8A7`, `#D9E1D9`), negro suave para estados activos.
-- Un color pastel por miembro del hogar.
-- Fuente Inter. Navegación inferior flotante en forma de píldora y botón "+" fijo.
-- Selector de días en píldoras, algo más grandes para mostrar indicadores.
+- Un solo color fuerte, verde salvia oscuro (`#4F6453`), para lo activo y lo principal. Nada de negro en los botones.
+- Un pastel y un icono por clase de cosa: tareas (verde), planes (azul), comidas (melocotón), compra (amarillo) y notas (lila).
+- Un color pastel por miembro del hogar, en su avatar.
+- Fuente Inter. Navegación inferior flotante en forma de píldora, siempre con el nombre de cada sección, y el botón "+" a su lado.
+- Días en píldoras, con puntos que indican si hay tareas o planes.
+- Una idea por pantalla: como mucho un selector antes del contenido.
+- Texto con contraste de 4,5:1 o más, y zonas táctiles de unos 44 px siempre que quepan.
 - La interfaz está en español.
 
 ## Stack y arquitectura
@@ -53,4 +56,4 @@ Estética minimalista y neutra en tonos pastel:
 
 Esta constitución manda sobre las specs y los planes. Cambiarla requiere la aprobación de quien mantiene el proyecto y subir la versión.
 
-**Versión**: 1.1.0 | **Ratificada**: 2026-12-16 | **Última modificación**: 2026-12-16 (sin notificaciones push)
+**Versión**: 1.2.0 | **Ratificada**: 2026-12-16 | **Última modificación**: 2026-12-25 (estilo del rediseño)

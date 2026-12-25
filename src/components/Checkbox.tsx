@@ -1,21 +1,20 @@
 import { Check } from 'lucide-react'
 
-/** Círculo para marcar como hecho / tachar. */
+/** Círculo para marcar como hecho / tachar. Ocupa 44 px para que sea fácil acertar. */
 export function Checkbox({
   checked,
   onChange,
   label,
   disabled,
-  size = 26,
 }: {
   checked: boolean
   onChange: () => void
   label: string
   disabled?: boolean
-  size?: number
 }) {
   return (
     <button
+      type="button"
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
@@ -24,15 +23,14 @@ export function Checkbox({
         e.stopPropagation()
         onChange()
       }}
-      className="grid shrink-0 place-items-center rounded-full p-1 disabled:opacity-40"
+      className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40"
     >
       <span
-        className={`grid place-items-center rounded-full border-2 transition-colors ${
+        className={`grid size-[26px] place-items-center rounded-full border-2 transition-colors ${
           checked ? 'border-sage bg-sage text-white' : 'border-sand bg-white'
         }`}
-        style={{ width: size, height: size }}
       >
-        {checked && <Check size={size * 0.6} strokeWidth={3} />}
+        {checked && <Check size={16} strokeWidth={3} />}
       </span>
     </button>
   )
@@ -42,19 +40,25 @@ export function Checkbox({
 export function Chip({
   active,
   onClick,
+  label,
+  className = 'px-3.5 max-[379px]:px-3',
   children,
 }: {
   active: boolean
   onClick: () => void
+  /** Texto para lectores de pantalla si la ficha solo lleva una imagen. */
+  label?: string
+  className?: string
   children: React.ReactNode
 }) {
   return (
     <button
       type="button"
       aria-pressed={active}
+      aria-label={label}
       onClick={onClick}
-      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-medium transition-colors ${
-        active ? 'bg-ink text-white' : 'bg-white text-ink shadow-soft'
+      className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold transition-colors max-[379px]:text-[14px] ${className} ${
+        active ? 'bg-sage text-white' : 'bg-white text-ink'
       }`}
     >
       {children}
@@ -71,11 +75,36 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? 'bg-sage' : 'bg-sand-100'}`}
+      className={`tap h-[30px] w-[50px] shrink-0 rounded-full transition-colors ${checked ? 'bg-sage' : 'bg-sand'}`}
     >
-      <span
-        className={`absolute top-0.5 size-6 rounded-full bg-white shadow-soft transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`}
-      />
+      <span className={`absolute top-[3px] size-6 rounded-full bg-white shadow-soft transition-all ${checked ? 'left-[23px]' : 'left-[3px]'}`} />
     </button>
+  )
+}
+
+/** Fila con un interruptor: qué hace y, debajo, una frase que lo aclara. */
+export function SwitchRow({
+  title,
+  text,
+  dot,
+  checked,
+  onChange,
+}: {
+  title: string
+  text?: string
+  /** Color que identifica la fila, por ejemplo el de un calendario. */
+  dot?: string
+  checked: boolean
+  onChange: (v: boolean) => void
+}) {
+  return (
+    <div className="flex min-h-15 items-center gap-3 px-4 py-2.5">
+      {dot && <span className="size-3 shrink-0 rounded-full" style={{ background: dot }} />}
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium">{title}</p>
+        {text && <p className="text-[13px] leading-snug text-muted">{text}</p>}
+      </div>
+      <Switch checked={checked} onChange={onChange} label={title} />
+    </div>
   )
 }

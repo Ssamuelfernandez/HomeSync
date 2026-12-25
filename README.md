@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/capturas/portada.png" alt="HomeSync en el móvil: calendario, pantalla Hoy y notas" width="100%">
+  <img src="docs/capturas/portada.png" alt="HomeSync en el móvil: agenda, pantalla Hoy y notas" width="100%">
 </p>
 
 <h1 align="center">HomeSync</h1>
 
 <p align="center">
-  App web para organizar el hogar: tareas, calendario, menú, listas de la compra y notas,<br>
+  App web para organizar el hogar: tareas, agenda, menú, listas de la compra y notas,<br>
   compartidos con quien vives o solo para ti.
 </p>
 
@@ -21,7 +21,7 @@
   <img alt="Vite" src="https://img.shields.io/badge/Vite-PWA-646CFF?logo=vite&logoColor=white">
   <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-FFCA28?logo=firebase&logoColor=black">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white">
-  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-6B7F6E">
+  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-4F6453">
   <img alt="Estado: en evolución" src="https://img.shields.io/badge/estado-en%20evoluci%C3%B3n-C9BDAF">
 </p>
 
@@ -49,17 +49,18 @@ HomeSync es una **app web instalable (PWA)** para organizar el día a día de un
 
 | | |
 | --- | --- |
-| **Hoy** | Un vistazo al día: planes, tareas pendientes, qué se come y las notas fijadas. |
+| **Hoy** | Cómo va el día: qué queda por hacer, planes, comidas, qué falta comprar y las notas fijadas. |
 | **Tareas** | Responsable opcional, fecha o "sin prisa", repetición y **turnos rotativos** que avanzan solos al completar. |
-| **Calendario** | Agenda compartida con vista de semana y de mes, un color por persona y eventos que se repiten. |
+| **Agenda** | El día ordenado por horas, con planes, comidas y tareas. Vista de semana o de mes y planes que se repiten. |
 | **Menú semanal** | Comida y cena de cada día. Los ingredientes de la semana pasan a la lista de la compra **con un toque**. |
 | **Listas** | Varias listas, una por tienda, que se tachan **en tiempo real** entre móviles. |
 | **Notas** | Tablero de notas rápidas con colores. Las fijadas aparecen también en Hoy. |
+| **Añadir** | Un botón **+** siempre a mano para apuntar cualquier cosa desde cualquier pantalla. |
 | **Hogar** | Perfiles, roles de admin y miembro, e invitaciones por enlace que caducan en 7 días. |
 
 Y en todo:
 
-- **Hogar · Mío.** Cada tarea, evento, lista o nota es del hogar o solo tuya. Un selector cambia de vista. Si vives solo, no aparece.
+- **Hogar · Mío.** Cada tarea, plan, lista o nota es del hogar o solo tuya. Un selector cambia de vista. Si vives solo, no aparece.
 - **Google Calendar, opcional.** Muestra tus eventos de Google junto a los de casa y copia los planes del hogar a tu calendario, para recibir sus avisos. Ver [docs/google-calendar.md](docs/google-calendar.md).
 
 ## Capturas
@@ -67,13 +68,14 @@ Y en todo:
 <p align="center">
   <img src="docs/capturas/hoy.png" width="24%" alt="Hoy">
   <img src="docs/capturas/tareas.png" width="24%" alt="Tareas con turnos">
-  <img src="docs/capturas/calendario.png" width="24%" alt="Calendario semanal">
+  <img src="docs/capturas/agenda.png" width="24%" alt="Agenda del día">
   <img src="docs/capturas/menu.png" width="24%" alt="Menú semanal">
 </p>
 <p align="center">
   <img src="docs/capturas/listas.png" width="24%" alt="Listas de la compra">
   <img src="docs/capturas/notas.png" width="24%" alt="Notas rápidas">
-  <img src="docs/capturas/hogar.png" width="24%" alt="Miembros del hogar">
+  <img src="docs/capturas/anadir.png" width="24%" alt="Botón para añadir cualquier cosa">
+  <img src="docs/capturas/hogar.png" width="24%" alt="Miembros y ajustes del hogar">
 </p>
 
 ## Decisiones de diseño
@@ -89,7 +91,7 @@ Algunas decisiones que dan forma al proyecto, y lo que se gana y se pierde con c
 | **Todo opcional** | Responsable, fecha, repetición y turnos son opcionales. Una tarea puede ser "sin prisa". | Más estados posibles que probar en la lógica de tareas. |
 | **Modo demo integrado** | Sin configuración, la app funciona con datos en el navegador: sirve para desarrollar, hacer capturas y para la demo pública. | Mantener dos implementaciones de la capa de datos. |
 
-El estilo visual (fondo marfil, tarjetas blancas redondeadas, acento verde salvia, un color pastel por persona) busca que la app se sienta tranquila, más cerca de una libreta de casa que de una herramienta de productividad.
+El estilo visual (fondo marfil, tarjetas blancas redondeadas, un solo verde salvia para lo importante) busca que la app se sienta tranquila, más cerca de una libreta de casa que de una herramienta de productividad. Cada clase de cosa tiene siempre su pastel y su icono: verde para las tareas, azul para los planes, melocotón para las comidas, amarillo para la compra y lila para las notas.
 
 ## Arquitectura
 
@@ -164,7 +166,7 @@ En resumen:
    npx firebase deploy --only firestore:rules
    npm run deploy
    ```
-5. Abre `https://<tu-proyecto>.web.app` en el móvil, instálala e invita a los demás desde **Hogar → Crear enlace de invitación**.
+5. Abre `https://<tu-proyecto>.web.app` en el móvil, instálala e invita a los demás desde **Hogar → Invitar a alguien** (Hogar se abre tocando el nombre del hogar en Hoy).
 
 ### Actualizar a una versión nueva
 
@@ -198,8 +200,8 @@ HomeSync está en **desarrollo activo**: las funciones y las pantallas pueden ca
 - [x] Notas rápidas
 - [x] Google Calendar opcional y guía de instalación
 - [x] Demo pública
-- [ ] Indicadores más ricos en los días del calendario
-- [ ] Eventos de varios días y repeticiones con fecha de fin
+- [x] Rediseño de toda la app y logo nuevo
+- [ ] Planes de varios días y repeticiones con fecha de fin
 - [ ] Historial de lo hecho en casa
 - [ ] Recetas reutilizables en el menú
 - [ ] Tema oscuro

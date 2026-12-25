@@ -1,7 +1,8 @@
-import { ArrowRight, Home, Link2 } from 'lucide-react'
+import { House, Link2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Button, Card, Field, inputClass, Spinner } from '../components/ui'
+import { Logo } from '../components/Logo'
+import { Button, Field, inputClass, Spinner } from '../components/ui'
 import { parseInviteInput } from '../logic/invites'
 import { useBackend, useUser } from '../state/app'
 
@@ -41,36 +42,36 @@ export function Onboarding() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-safe pb-safe">
-      <header className="pt-6 pb-8">
-        <p className="text-[15px] text-muted">Hola, {firstName}</p>
-        <h1 className="mt-1 text-[28px] leading-tight font-semibold tracking-tight">Empecemos por tu hogar</h1>
+      <header className="pt-8 pb-7">
+        <Logo size={56} />
+        <p className="mt-6 text-[16px] text-muted">Hola, {firstName}</p>
+        <h1 className="mt-0.5 text-[28px] leading-9 font-bold tracking-tight">Empecemos por tu hogar</h1>
       </header>
 
-      <div className="mb-5 flex rounded-full bg-white p-1 shadow-soft">
+      <div role="group" aria-label="Cómo empezar" className="mb-5 flex rounded-full bg-track p-1">
         {(
           [
-            ['create', 'Crear hogar', Home],
+            ['create', 'Crear hogar', House],
             ['join', 'Tengo un enlace', Link2],
           ] as const
         ).map(([value, label, Icon]) => (
           <button
             key={value}
+            aria-pressed={mode === value}
             onClick={() => {
               setMode(value)
               setError(null)
             }}
-            className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-full text-[14px] font-medium ${
-              mode === value ? 'bg-ink text-white' : 'text-muted'
-            }`}
+            className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-full text-[15px] font-semibold whitespace-nowrap max-[379px]:gap-1.5 max-[379px]:text-[14px] ${mode === value ? 'bg-white text-ink' : 'text-soft'}`}
           >
-            <Icon size={16} />
+            <Icon size={17} className={mode === value ? 'text-sage' : ''} />
             {label}
           </button>
         ))}
       </div>
 
       {mode === 'create' ? (
-        <Card className="space-y-4 p-5">
+        <div className="space-y-5">
           <Field label="Nombre del hogar" hint="Por ejemplo: Casa, Piso de Lavapiés o La familia. Podrás cambiarlo.">
             <input
               className={inputClass}
@@ -83,12 +84,12 @@ export function Onboarding() {
             />
           </Field>
           <Button className="w-full" onClick={create} disabled={busy || !name.trim()}>
-            {busy ? <Spinner /> : <ArrowRight size={18} />}
+            {busy && <Spinner />}
             Crear hogar
           </Button>
-        </Card>
+        </div>
       ) : (
-        <Card className="space-y-4 p-5">
+        <div className="space-y-5">
           <Field label="Enlace de invitación" hint="Pídeselo a alguien del hogar. Normalmente basta con abrirlo.">
             <input
               className={inputClass}
@@ -100,16 +101,15 @@ export function Onboarding() {
             />
           </Field>
           <Button className="w-full" onClick={join} disabled={!link.trim()}>
-            <ArrowRight size={18} />
             Continuar
           </Button>
-        </Card>
+        </div>
       )}
 
-      {error && <p className="mt-4 px-1 text-[14px] text-danger">{error}</p>}
+      {error && <p className="mt-4 px-1 text-[15px] text-danger">{error}</p>}
 
       <div className="mt-auto pt-8 text-center">
-        <button className="text-[14px] text-muted underline-offset-4 hover:underline" onClick={() => auth.signOut()}>
+        <button className="min-h-11 px-4 text-[15px] font-semibold text-muted" onClick={() => auth.signOut()}>
           Entrar con otra cuenta
         </button>
       </div>

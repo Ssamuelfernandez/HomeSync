@@ -20,7 +20,7 @@ export default defineConfig({
       manifest: {
         name: 'HomeSync',
         short_name: 'HomeSync',
-        description: 'Organiza tu hogar: tareas, calendario, listas y menú.',
+        description: 'Tareas, agenda, menú, compra y notas de casa.',
         lang: 'es',
         start_url: base,
         scope: base,
@@ -30,7 +30,7 @@ export default defineConfig({
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

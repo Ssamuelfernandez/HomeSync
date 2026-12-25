@@ -1,8 +1,8 @@
 # Conectar Google Calendar (opcional)
 
-Con esto, cada persona del hogar puede, desde **Calendario → botón de Google**:
+Con esto, cada persona del hogar puede, desde **Hogar → Ajustes → Google Calendar** (Hogar se abre tocando el nombre del hogar en Hoy):
 
-- **Ver sus eventos de Google** (trabajo, médico…) junto a los de casa, en Calendario y en Hoy. Solo los ve ella; HomeSync no los guarda.
+- **Ver sus eventos de Google** (trabajo, médico…) junto a los de casa, en Agenda y en Hoy. Solo los ve ella; HomeSync no los guarda.
 - **Copiar los planes de HomeSync a su Google Calendar**. Así le llegan los avisos de Google en el móvil, que es lo que suple que HomeSync no tenga notificaciones.
 
 Todo funciona desde el navegador, en el plan gratuito de Firebase, sin Cloud Functions.
@@ -15,11 +15,11 @@ Todo funciona desde el navegador, en el plan gratuito de Firebase, sin Cloud Fun
    - Si está **En prueba** (*Testing*): añade el correo de cada persona del hogar en **Usuarios de prueba**. Si no, Google les dará un error al conectar.
 3. **Enciéndelo en la app**: pon `VITE_GOOGLE_CALENDAR=true` en `.env.local` (y en la variable de GitHub, si usas el despliegue automático) y vuelve a desplegar con `npm run deploy`.
 
-En el modo demo el botón siempre aparece, con un Google Calendar simulado, para ver cómo funciona.
+En el modo demo esa opción siempre aparece, con un Google Calendar simulado, para ver cómo funciona.
 
 ## Usarlo
 
-1. **Calendario → botón de Google → Conectar con Google.** Se abre la ventana de Google con la misma cuenta del login. Marca las casillas de Calendar si te las pregunta.
+1. **Hogar → Ajustes → Google Calendar → Conectar con Google.** Se abre la ventana de Google con la misma cuenta del login. Marca las casillas de Calendar si te las pregunta.
 2. **Ver en HomeSync**: elige qué calendarios de Google ver. Por defecto, el principal.
 3. **Copiar los planes de HomeSync a**: elige un calendario tuyo (o *No copiar*). Se copian los planes del hogar y, si quieres, tus personales.
 
@@ -27,7 +27,7 @@ Un consejo para familias: crea en Google Calendar un calendario "Casa", compárt
 
 ## Limitaciones conocidas
 
-- **El permiso dura una hora.** Sin un servidor, Google no deja renovarlo en segundo plano. Cuando caduca, la hoja de Google muestra **Renovar** y el botón del Calendario lleva un punto rojo si tienes la copia activada. Es un toque, sin volver a elegir cuenta.
+- **El permiso dura una hora.** Sin un servidor, Google no deja renovarlo en segundo plano. Cuando caduca, aparece en Agenda el aviso *Google Calendar está en pausa* con el botón **Renovar**. Es un toque, sin volver a elegir cuenta.
 - **La copia se hace con la app abierta.** Si Lucía añade un plan y nadie que copia abre HomeSync, llegará a Google la próxima vez que alguien lo abra con el permiso vigente.
 - **Va en un solo sentido**: HomeSync → Google. Lo que cambies o borres en Google no vuelve a HomeSync, y se rehace la próxima vez que ese plan cambie en HomeSync. Edita los planes en HomeSync.
 - **Misma cuenta de Google que el login.** No se puede conectar otra cuenta (por ejemplo, la del trabajo). Si quieres ver ese calendario, compártelo en Google con tu cuenta personal y aparecerá en la lista.

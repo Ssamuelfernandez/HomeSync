@@ -38,6 +38,22 @@ export function longDate(d: Date): string {
   return capitalize(new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).format(d))
 }
 
+/** "martes 15 dic", para poner junto al título de Hoy. */
+export function shortDay(d: Date): string {
+  const weekday = new Intl.DateTimeFormat('es-ES', { weekday: 'long' }).format(d)
+  const month = new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(d).replace('.', '')
+  return `${weekday} ${d.getDate()} ${month}`
+}
+
+/** Título de un día en la agenda: "Hoy, martes 15", "Jueves 17" o "Martes 5 de enero" si es de otro mes. */
+export function dayTitle(d: Date, now = new Date()): string {
+  const weekday = new Intl.DateTimeFormat('es-ES', { weekday: 'long' }).format(d)
+  if (isSameDay(d, now)) return `Hoy, ${weekday} ${d.getDate()}`
+  const base = `${capitalize(weekday)} ${d.getDate()}`
+  if (d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) return base
+  return `${base} de ${new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(d)}`
+}
+
 /** "Diciembre 2026" */
 export function monthYear(d: Date): string {
   const month = new Intl.DateTimeFormat('es-ES', { month: 'long' }).format(d)
