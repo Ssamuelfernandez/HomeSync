@@ -20,4 +20,4 @@
 - Una sola dirección (HomeSync → Google). Lo que se edite en Google no vuelve.
 - Los eventos de Google se ven en Hogar y en Mío: solo los ve quien los conectó.
 - Al desconectar, las copias se quedan en Google (siguen sirviendo para los avisos).
-- La guía vive en `docs/despliegue.md` y la de Google en `docs/google-calendar.md`. La Action en `.github/workflows/deploy.yml` se salta si no hay variable `FIREBASE_PROJECT_ID`.
+- La guía vive en `docs/despliegue.md` y la de Google en `docs/google-calendar.md`. La Action en `.github/workflows/deploy.yml` se salta si no está configurada (secreto `FIREBASE_CONFIG` o variable `FIREBASE_PROJECT_ID`).

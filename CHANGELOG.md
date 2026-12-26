@@ -25,6 +25,7 @@ Cada versión indica, en **Al actualizar**, si hace falta algún paso además de
 
 ### Cambiado
 
+- **Despliegue automático más fácil de configurar.** La GitHub Action que publica en Firebase lee ahora toda la configuración de un solo secreto, `FIREBASE_CONFIG`: el bloque `firebaseConfig` pegado tal cual, en lugar de una variable por valor. Los datos del proyecto ya no se ven en el registro de la acción y, si falta algo, el mensaje dice qué es. Quien ya usa las variables no tiene que cambiar nada (ver el [paso 7 de la guía](docs/despliegue.md#7-mantenerlo-al-día)).
 - **Diseño nuevo en toda la app.** Mismas funciones, más ordenadas:
   - **Hoy** enseña solo lo de hoy: cuánto queda por hacer, las tareas, la agenda con planes y comidas, lo que falta comprar y las notas fijadas.
   - La barra inferior tiene cuatro secciones, siempre con su nombre: Hoy, Agenda, Tareas y Listas. El botón **+** está al lado y, desde cualquier pantalla, añade una tarea, un plan, algo a la compra, un plato o una nota.
