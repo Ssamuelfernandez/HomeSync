@@ -220,16 +220,23 @@ El repositorio trae una acción (`.github/workflows/deploy.yml`) que, cada vez q
 
 **c) Guárdalo en GitHub.** En tu fork: *Settings → Secrets and variables → Actions*.
 
-- Pestaña **Secrets** → *New repository secret*:
-  - `FIREBASE_SERVICE_ACCOUNT`: pega el contenido entero del `.json`.
-- Pestaña **Variables** → *New repository variable*, una por línea de tu `.env.local`:
-  - `FIREBASE_PROJECT_ID`: el id de tu proyecto (por ejemplo `homesync-casa-ana`). Es la que enciende la acción.
-  - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`: los mismos valores que en `.env.local`.
-  - `VITE_GOOGLE_CALENDAR`: `true` solo si hiciste el paso 6.
+En la pestaña **Secrets**, crea dos secretos con *New repository secret*. En *Name* va el nombre tal cual y en *Secret*, el contenido:
+
+1. `FIREBASE_SERVICE_ACCOUNT`: el contenido entero del `.json` que acabas de descargar.
+2. `FIREBASE_CONFIG`: el bloque `firebaseConfig` del paso 3.2, copiado tal cual, desde la `{` hasta la `}`. Para volver a verlo: consola de Firebase → engranaje ⚙ → **Configuración del proyecto** → **Tus apps** → **Config**.
+
+Si hiciste el paso 6 (Google Calendar), abre además la pestaña **Variables** → *New repository variable* y crea `VITE_GOOGLE_CALENDAR` con el valor `true`. Sin ella, la web que publica la acción no tendrá la conexión con Google Calendar, aunque la tengas en tu `.env.local`.
+
+> **¿Quién puede ver esto?** Nadie, ni siquiera tú: una vez guardado, un secreto se puede cambiar o borrar, pero no volver a leer. La acción tampoco enseña los datos de tu proyecto en su registro, que en un repositorio público puede abrir cualquiera: en su lugar salen asteriscos (`***`).
+>
+> **¿Ya lo tenías configurado con variables** (`FIREBASE_PROJECT_ID` y las `VITE_FIREBASE_*`)? Sigue funcionando igual. Si prefieres que esos valores no salgan en el registro, crea el secreto `FIREBASE_CONFIG` y borra esas variables. Si están los dos, manda el secreto.
 
 **d) Pruébala.** Pestaña **Actions → Desplegar en Firebase → Run workflow**. En un par de minutos debe salir en verde. Desde entonces, *Sync fork* basta para actualizar la app.
 
+Si la acción termina sin desplegar (*deploy* sale en gris, como saltado), falta algún secreto del paso c o su nombre no es exacto.
+
 Si falla, abre la ejecución y mira el paso en rojo:
+- *Leer la configuración de Firebase*: el secreto `FIREBASE_CONFIG` está incompleto. El mensaje dice qué falta. Copia otra vez el bloque entero y guárdalo de nuevo.
 - *Permission denied* o *403*: a la cuenta de servicio le falta algún rol del paso b.
 - *Tests* en rojo: la versión nueva tiene un fallo. Tu app sigue funcionando con la versión anterior. Abre un issue en el repositorio original para avisar.
 
@@ -237,5 +244,5 @@ Si falla, abre la ejecución y mira el paso en rojo:
 
 - **¿Cuánto cuesta?** Nada para una casa. El plan gratuito de Firebase da de sobra (50 000 lecturas al día). HomeSync no usa nada de pago.
 - **¿Quien mantiene HomeSync puede ver mis datos?** No. Tus datos están en tu proyecto de Firebase, con tu cuenta de Google, y nadie más tiene acceso.
-- **¿Y si hago cambios en mi fork?** Puedes, pero *Sync fork* puede dar conflictos si tocas los mismos archivos. Lo más cómodo es no cambiar el código y dejar toda tu configuración en `.env.local` y en las variables de GitHub.
+- **¿Y si hago cambios en mi fork?** Puedes, pero *Sync fork* puede dar conflictos si tocas los mismos archivos. Lo más cómodo es no cambiar el código y dejar toda tu configuración en `.env.local` y en los secretos de GitHub.
 - **Probar en el móvil sin desplegar**: `npm run dev` muestra una dirección `Network` (por ejemplo `http://192.168.1.50:5173`). Ábrela con el móvil en la misma WiFi y añade esa IP en *Authentication → Configuración → Dominios autorizados*.

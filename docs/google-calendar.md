@@ -13,7 +13,7 @@ Todo funciona desde el navegador, en el plan gratuito de Firebase, sin Cloud Fun
 2. **Revisa la pantalla de consentimiento.** En [Google Auth Platform](https://console.cloud.google.com/auth/overview) (antes "Pantalla de consentimiento de OAuth"), Firebase ya la creó al activar el login con Google. Mira la sección **Público** (*Audience*):
    - Si está **En producción**: no hay que hacer nada más. Como la app no está verificada por Google, la primera vez cada persona verá *"Google no ha verificado esta aplicación"*. Es lo esperado en una app de uso privado que no ha pasado la verificación de Google: pulsa **Configuración avanzada → Ir a … (no seguro)**. Google limita estas apps a 100 usuarios, más que suficiente para un hogar.
    - Si está **En prueba** (*Testing*): añade el correo de cada persona del hogar en **Usuarios de prueba**. Si no, Google les dará un error al conectar.
-3. **Enciéndelo en la app**: pon `VITE_GOOGLE_CALENDAR=true` en `.env.local` (y en la variable de GitHub, si usas el despliegue automático) y vuelve a desplegar con `npm run deploy`.
+3. **Enciéndelo en la app**: pon `VITE_GOOGLE_CALENDAR=true` en `.env.local` (y en la variable de GitHub del mismo nombre, si usas el [despliegue automático](./despliegue.md#7-mantenerlo-al-día)) y vuelve a desplegar con `npm run deploy`.
 
 En el modo demo esa opción siempre aparece, con un Google Calendar simulado, para ver cómo funciona.
 
